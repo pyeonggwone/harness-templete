@@ -1,0 +1,14 @@
+- [01-scope-baseline.json] 구현
+- implementation-checklist.md 에서 [01-scope-baseline.json] 에 해당하는 항목 구현시 체크표시
+- [02-overlay-active-window.json] 구현
+- implementation-checklist.md 에서 [02-overlay-active-window.json] 에 해당하는 항목 구현시 체크표시
+- [03-slide-batch-loading.json] 구현
+- implementation-checklist.md 에서 [03-slide-batch-loading.json] 에 해당하는 항목 구현시 체크표시
+- [04-return-marker-normalization.json] 구현
+- implementation-checklist.md 에서 [04-return-marker-normalization.json] 에 해당하는 항목 구현시 체크표시
+- [05-textbox-fidelity.json] 구현
+- implementation-checklist.md 에서 [05-textbox-fidelity.json] 에 해당하는 항목 구현시 체크표시
+- [06-tests-and-contracts.json] 구현
+- implementation-checklist.md 에서 [06-tests-and-contracts.json] 에 해당하는 항목 구현시 체크표시
+- [07-manual-verification.json] 구현
+- implementation-checklist.md 에서 [07-manual-verification.json] 에 해당하는 항목 구현시 체크표시
