@@ -1,0 +1,25 @@
+{
+    "id": "03-comparison-md",
+    "title": "AWS EC2 vs Azure VM 비교 테이블 MD",
+    "requirement": "aws ec2 정보와 azure vm 정보를 비교하여 비교테이블 md 작성. 성능, 가격 등",
+    "inputs": [
+        "plan/update/20260615-1/data/azure-vm-specs.json",
+        "plan/update/20260615-1/data/aws-ec2-specs.json"
+    ],
+    "implementation": [
+        "Azure 크기 <-> AWS 인스턴스를 (vCPU, 메모리) 동급 기준으로 페어링한 매핑 표 작성",
+        "성능 비교 표 작성: vCPU/메모리/프로세서/네트워크(Gbps)/최대 IOPS/가속 네트워킹 (제품군별)",
+        "가격 비교 표 작성: Linux On-Demand($/h)/월 환산(730h)/동급 대비 차이(%) (제품군별)",
+        "약정 비교 행 추가: Azure Reserved/Savings Plan vs AWS RI/Savings Plans 개념",
+        "Linux/OS 섹션: Ubuntu 지원, RHEL 이미지·구독, Azure Hybrid Benefit for Linux 조건",
+        "Azure 도입 특장점 요약 섹션 작성",
+        "출처/고지 섹션: captured_at, 리전, 과금 가정, 참조 URL 목록",
+        "plan/update/20260615-1/comparison.md 로 저장"
+    ],
+    "doneWhen": [
+        "성능/가격/OS/특장점 섹션 모두 포함",
+        "모든 표 셀이 JSON 데이터와 일치",
+        "출처 URL 및 수집 시점 명시"
+    ],
+    "output": "plan/update/20260615-1/comparison.md"
+}

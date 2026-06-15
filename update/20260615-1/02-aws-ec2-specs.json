@@ -1,0 +1,62 @@
+{
+    "id": "02-aws-ec2-specs",
+    "title": "AWS EC2 정보 수집 -> JSON",
+    "requirement": "aws ec2 정보 api 사용하여 json 파일로 생성",
+    "inputs": [
+        "AWS Price List Bulk API (https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-northeast-2/index.json)",
+        "AWS EC2 Instance Types 공식 문서",
+        "공개 사양 표 (instances.vantage.sh 등, 출처 명시)"
+    ],
+    "targets": {
+        "general_purpose": [
+            "m6i.large",
+            "m6i.xlarge",
+            "m6i.2xlarge",
+            "m6i.4xlarge"
+        ],
+        "compute_optimized": [
+            "c6i.large",
+            "c6i.xlarge",
+            "c6i.2xlarge",
+            "c6i.4xlarge"
+        ],
+        "memory_optimized": [
+            "r6i.large",
+            "r6i.xlarge",
+            "r6i.2xlarge",
+            "r6i.4xlarge"
+        ]
+    },
+    "schema_fields": [
+        "name",
+        "family",
+        "category",
+        "vcpus",
+        "memory_gib",
+        "processor",
+        "instance_storage",
+        "ebs_optimized",
+        "max_ebs_iops",
+        "network_bandwidth_gbps",
+        "enhanced_networking",
+        "linux_ondemand_usd_per_hour",
+        "region",
+        "os",
+        "source_url",
+        "captured_at"
+    ],
+    "implementation": [
+        "AWS Price List API에서 ap-northeast-2, Linux, On-Demand, Shared tenancy 가격 추출",
+        "Instance Types 문서에서 vCPU/메모리/네트워크/EBS IOPS/스토리지 수집",
+        "Azure 12개 크기와 1:1 매핑되도록 동급 인스턴스 정렬",
+        "os_support 객체에 Ubuntu/RHEL AMI 및 RHEL 시간당 추가요금 메모 기록",
+        "결측 필드는 null + notes, 각 항목에 source_url/captured_at 기록",
+        "plan/update/20260615-1/data/aws-ec2-specs.json 으로 저장"
+    ],
+    "doneWhen": [
+        "12개 인스턴스(범용4/컴퓨팅4/메모리4) 모두 포함",
+        "Azure JSON과 동일 스키마로 1:1 매핑 가능",
+        "각 항목 source_url, captured_at 존재, JSON 파싱 에러 없음"
+    ],
+    "output": "plan/update/20260615-1/data/aws-ec2-specs.json"
+}

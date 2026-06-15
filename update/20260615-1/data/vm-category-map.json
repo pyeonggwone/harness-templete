@@ -1,0 +1,230 @@
+{
+    "metadata": {
+        "title": "AWS EC2 vs Azure VM 전체 카테고리/시리즈 매핑",
+        "regions": {
+            "azure": "Korea Central",
+            "aws": "Asia Pacific (Seoul) ap-northeast-2"
+        },
+        "captured_at": "2026-06-15",
+        "currency": "USD",
+        "notes": [
+            "카테고리/시리즈 매핑은 공식 제품군 분류 기준이며, 가격이 명시된 항목은 수집 시점 참고용",
+            "Azure Ampere ARM(Dpsv5/Dplsv5)은 2026-06-15 기준 Korea Central 미제공(API Count=0). 일부 리전 한정",
+            "GPU 상세 사양은 reference/plan '10. VM별상세스펙.json' 및 Azure VM sizes 문서 참조"
+        ]
+    },
+    "categories": [
+        {
+            "category": "버스터블 (Burstable)",
+            "azure_series": [
+                "B-series (Bs, Bsv2)"
+            ],
+            "aws_families": [
+                "T-series (t3, t3a, t4g)"
+            ],
+            "processor_options": "Intel / AMD / (AWS) Graviton(t4g)",
+            "use_cases": "가변·간헐 부하, 개발/테스트, 소규모 웹·마이크로서비스, CI 러너",
+            "note": "CPU 크레딧 누적·소진 모델. 평시 저부하 + 순간 버스트에 비용 효율적"
+        },
+        {
+            "category": "범용 (General Purpose)",
+            "azure_series": [
+                "Dsv5 (Intel)",
+                "Dasv5 (AMD)",
+                "Dpsv5 (Ampere ARM, 리전 한정)",
+                "Dldsv5 (저메모리)"
+            ],
+            "aws_families": [
+                "M6i/M7i (Intel)",
+                "M6a/M7a (AMD)",
+                "M6g/M7g (Graviton ARM)"
+            ],
+            "processor_options": "Intel / AMD / ARM",
+            "use_cases": "웹·앱 서버, 중소 데이터베이스, 엔터프라이즈 애플리케이션, 컨테이너 호스트",
+            "memory_ratio": "약 4 GiB/vCPU"
+        },
+        {
+            "category": "컴퓨팅 최적화 (Compute Optimized)",
+            "azure_series": [
+                "Fsv2 (Intel)",
+                "Falsv6/Famsv6 (AMD)",
+                "FX (고주파)"
+            ],
+            "aws_families": [
+                "C6i/C7i (Intel)",
+                "C6a/C7a (AMD)",
+                "C6g/C7g (Graviton)",
+                "C7gn (고네트워크)"
+            ],
+            "processor_options": "Intel / AMD / ARM",
+            "use_cases": "배치 처리, 게임 서버, 고트래픽 웹 프런트, 미디어 트랜스코딩, 분석 엔진",
+            "memory_ratio": "약 2 GiB/vCPU"
+        },
+        {
+            "category": "메모리 최적화 (Memory Optimized)",
+            "azure_series": [
+                "Esv5 (Intel)",
+                "Easv5 (AMD)",
+                "Epsv5 (ARM, 리전 한정)",
+                "M/Mv2/Msv3 (대용량)"
+            ],
+            "aws_families": [
+                "R6i/R7i (Intel)",
+                "R6a/R7a (AMD)",
+                "R6g/R7g (Graviton)",
+                "X2i (초고메모리)",
+                "u-series (High Memory)"
+            ],
+            "processor_options": "Intel / AMD / ARM",
+            "use_cases": "SAP HANA, 대형 RDB, 인메모리 캐시(Redis), 실시간 분석",
+            "memory_ratio": "약 8 GiB/vCPU (M/X/u 계열은 그 이상)"
+        },
+        {
+            "category": "대용량 메모리 (Large Memory / SAP)",
+            "azure_series": [
+                "M-series",
+                "Mv2",
+                "Msv3/Mdsv3 (최대 약 4~16 TiB)"
+            ],
+            "aws_families": [
+                "X2idn/X2iedn",
+                "u-series (High Memory, 최대 24~32 TiB)"
+            ],
+            "processor_options": "Intel",
+            "use_cases": "SAP HANA 대형 인스턴스, 대규모 인메모리 DB, 미션크리티컬 ERP",
+            "note": "양사 모두 SAP 인증. TB급 단일 인스턴스 스케일업 지원"
+        },
+        {
+            "category": "스토리지 최적화 (Storage Optimized)",
+            "azure_series": [
+                "Lsv3 (Intel)",
+                "Lasv3 (AMD)"
+            ],
+            "aws_families": [
+                "I3/I4i (Intel)",
+                "Im4gn/Is4gen (Graviton)",
+                "D3 (HDD)",
+                "H1"
+            ],
+            "processor_options": "Intel / AMD / (AWS) Graviton",
+            "use_cases": "NoSQL(Cassandra/MongoDB), 데이터 웨어하우스, 대용량 로컬 NVMe, 로그/검색 인덱스",
+            "note": "로컬 NVMe SSD 고IOPS 제공. 데이터 영속성은 별도 관리 디스크/EBS 권장"
+        },
+        {
+            "category": "GPU / 가속 (Accelerated)",
+            "azure_series": [
+                "NC (A100/H100/T4)",
+                "ND (A100/H100/H200)",
+                "NV (시각화)",
+                "NG (클라우드 게이밍)"
+            ],
+            "aws_families": [
+                "P4/P5 (학습, A100/H100)",
+                "G5/G6 (추론·그래픽, A10G/L4)",
+                "Inf (Inferentia)",
+                "Trn (Trainium)"
+            ],
+            "processor_options": "NVIDIA GPU 중심 (+ AWS 자체 가속기 Inferentia/Trainium)",
+            "use_cases": "AI/ML 학습·추론, 딥러닝, 렌더링·시각화, HPC, 클라우드 게이밍",
+            "note": "Azure는 NVIDIA A100/H100/H200 폭넓게 제공. AWS는 자체 실리콘(Inferentia/Trainium)으로 추론·학습 비용 옵션 제공"
+        },
+        {
+            "category": "HPC (High Performance Computing)",
+            "azure_series": [
+                "HB/HBv3/HBv4 (AMD EPYC)",
+                "HC (Intel)",
+                "HX (대메모리 HPC)"
+            ],
+            "aws_families": [
+                "Hpc6a (AMD)",
+                "Hpc7g (Graviton)",
+                "Hpc7a (AMD)"
+            ],
+            "processor_options": "AMD EPYC / Intel / (AWS) Graviton",
+            "use_cases": "CFD(전산유체), 기상예측, 분자동역학, EDA, 크래시 시뮬레이션",
+            "note": "양사 모두 InfiniBand/EFA 고속 인터커넥트로 MPI 워크로드 스케일아웃 지원"
+        }
+    ],
+    "processor_comparison": {
+        "intel": {
+            "azure": "Dsv5/Esv5/Fsv2 (Xeon Ice Lake 등)",
+            "aws": "M6i/C6i/R6i (Xeon Ice Lake)",
+            "positioning": "양사 광범위 제공, 동급 정가 근접(AWS 약 0.68% 높음, 동일 아님), 레거시·검증 워크로드 호환성"
+        },
+        "amd": {
+            "azure": "Dasv5/Easv5 (EPYC Milan)",
+            "aws": "M6a/C6a/R6a (EPYC Milan)",
+            "positioning": "양사 제공. 동급 Intel 대비 약 10% 저렴(가성비)"
+        },
+        "arm": {
+            "azure": "Cobalt 100 / Dpsv5(Ampere) — 2026-06 기준 Korea Central 미제공(일부 리전)",
+            "aws": "Graviton2/3 (M6g/M7g 등) — 한국 리전 포함 폭넓게 제공",
+            "positioning": "ARM 가성비는 현재 AWS Graviton이 성숙·광범위. Azure Cobalt는 확대 중"
+        }
+    },
+    "processor_price_general_2vcpu_8gib": {
+        "description": "범용 2 vCPU / 8 GiB 동급, Linux On-Demand, 2026-06-15",
+        "rows": [
+            {
+                "processor": "Intel",
+                "azure_vm": "Standard_D2s_v5",
+                "azure_usd_h": 0.118,
+                "aws_instance": "m6i.large",
+                "aws_usd_h": 0.1188
+            },
+            {
+                "processor": "AMD",
+                "azure_vm": "Standard_D2as_v5",
+                "azure_usd_h": 0.106,
+                "aws_instance": "m6a.large",
+                "aws_usd_h": null
+            },
+            {
+                "processor": "ARM",
+                "azure_vm": "(Korea Central 미제공)",
+                "azure_usd_h": null,
+                "aws_instance": "m7g.large (Graviton3)",
+                "aws_usd_h": 0.1003
+            }
+        ],
+        "intel_data_source": "Azure API(D2s_v5 0.118) / ec2.shop(m6i.large 0.1188) - AWS가 약 0.68% 높음, 동일 아님",
+        "amd_data_source": "Azure Retail Prices API (Dasv5 0.106, koreacentral) - Azure측만 확정",
+        "arm_data_source": "ec2.shop (m7g.large 0.1003, ap-northeast-2)",
+        "aws_amd_note": "m6a.large 는 2026-06-15 ec2.shop ap-northeast-2 조회 미확인 → 가용성·정가 별도 확인 필요(aws_usd_h=null)"
+    },
+    "amd_general_purpose_azure": [
+        {
+            "name": "Standard_D2as_v5",
+            "vcpus": 2,
+            "memory_gib": 8,
+            "linux_payg_usd_per_hour": 0.106
+        },
+        {
+            "name": "Standard_D4as_v5",
+            "vcpus": 4,
+            "memory_gib": 16,
+            "linux_payg_usd_per_hour": 0.212
+        },
+        {
+            "name": "Standard_D8as_v5",
+            "vcpus": 8,
+            "memory_gib": 32,
+            "linux_payg_usd_per_hour": 0.424
+        },
+        {
+            "name": "Standard_D16as_v5",
+            "vcpus": 16,
+            "memory_gib": 64,
+            "linux_payg_usd_per_hour": 0.848
+        }
+    ],
+    "arm_graviton_aws": {
+        "name": "m7g.large",
+        "processor": "AWS Graviton3 (arm64, 2.5 GHz)",
+        "vcpus": 2,
+        "memory_gib": 8,
+        "linux_ondemand_usd_per_hour": 0.10,
+        "coremark": 51659,
+        "source_url": "https://instances.vantage.sh/aws/ec2/m7g.large?region=ap-northeast-2&os=linux"
+    }
+}

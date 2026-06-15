@@ -1,0 +1,10 @@
+- [00-index.json] 전체 기준 확인
+- implementation-checklist.md 에서 [00-index.json] 에 해당하는 전체 기준 항목 확인시 체크표시
+- [01-azure-vm-specs.json] 구현
+- implementation-checklist.md 에서 [01-azure-vm-specs.json] 에 해당하는 항목 구현시 체크표시
+- [02-aws-ec2-specs.json] 구현
+- implementation-checklist.md 에서 [02-aws-ec2-specs.json] 에 해당하는 항목 구현시 체크표시
+- [03-comparison-md.json] 구현
+- implementation-checklist.md 에서 [03-comparison-md.json] 에 해당하는 항목 구현시 체크표시
+- [04-comparison-pptx.json] 구현
+- implementation-checklist.md 에서 [04-comparison-pptx.json] 에 해당하는 항목 구현시 체크표시
