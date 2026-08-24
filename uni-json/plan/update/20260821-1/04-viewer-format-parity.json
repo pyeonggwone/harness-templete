@@ -1,0 +1,28 @@
+{
+  "schema": "vte.plan-task",
+  "id": "04-viewer-format-parity",
+  "title": "viewer pptx/pdf/epub 렌더 parity 확인",
+  "gap": "뷰어 parity — 03 보수 전에는 docx/멀티파트가 단일 페이지로 붕괴해 pptx 대비 parity 미달. 뷰어 코드 자체는 완결(TODO/stub 없음). parity 는 converter 페이지 구성 정합에 종속.",
+  "targets": [],
+  "readOnly": true,
+  "verifyTargets": [
+    "app/uni-json/services/uni-json-viewer/public/renderer.js"
+  ],
+  "implementation": [
+    "03 보수 후 확인: (a) pptx → slide kind 다중 페이지가 renderCanvasView 로 렌더, (b) pdf → page/textRuns 가 renderPdfContentLayer 로 렌더, (c) epub → chapter kind spread 가 renderEpubView 로 렌더.",
+    "kindOf(L76): page.kind==='chapter' 또는 formatExtensions.epub → epub 분기 정상 확인. 그 외 canvas.",
+    "pagesOf(L75) 폴백(단일 virtual) 과 textOf(target→source 우선) 가 flat 엔진 출력→converter 문서 경로에서 정상 동작 확인.",
+    "신규 렌더 기능 도입 금지. part 페이지가 canvas kind(section)로 정상 렌더되는지만 확인하고, 문제 시에 한해 서지컬 보정."
+  ],
+  "doneWhen": [
+    "pptx=slide 다중 페이지, pdf=page/textRuns, epub=chapter spread 3형식 각각 렌더 확인.",
+    "각 형식에서 targetText 우선 표시, 다중 페이지/섹션 유지(무회귀)."
+  ],
+  "verify": [
+    "renderer.js kindOf/pagesOf/renderCanvasView/renderEpubView 분기 확인(읽기).",
+    "converter 문서(03 산출)로 kindOf 가 epub/canvas 를 올바르게 분기하는지 계약 테스트로 확인."
+  ],
+  "outOfScope": [
+    "PDF 폼필드, 마스터 슬라이드/템플릿 스타일, 애니메이션, EPUB3 fixed-layout, page.webView 기반 렌더 전환."
+  ]
+}

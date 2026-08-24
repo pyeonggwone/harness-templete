@@ -1,0 +1,25 @@
+{
+  "id": "04-billing-revenue-mart",
+  "title": "billing 매출 마트 (PCI-safe 우회)",
+  "dependsOn": ["01-mart-container-roles", "02-source-anonymized-export"],
+  "goal": "매출을 mart 집계로만 노출(부서는 billing 직접 접근 없음)한다. net-billing 무교차를 지키며 mart.revenue_monthly를 계약형으로 제공하고, billing 측 PCI-safe export를 적재 원천으로 명시한다.",
+  "files": [
+    "db/mart/migrations/003_billing_contract.sql"
+  ],
+  "implementation": [
+    "db/mart/migrations/003_billing_contract.sql: mart._billing_import(month date, currency text, status text, gross_amount bigint, txn_count bigint) 스테이징 테이블(mart_ro는 접근 불가); mart.revenue_monthly 뷰 = 스테이징 SELECT(초기 0행). 컬럼/형태는 finance 부서 소비(rev 배열: month·mrr/gross 등)와 정합.",
+    "적재 원천은 항목 2의 billing.mart_export.v_revenue_monthly(식별자 없는 월별 합계)로 명시. PoC는 네트워크 교차 없이 비어있는 계약형 유지; 후속: net-billing 안에서 export → mart._billing_import 적재(파일/일방 push, 무교차).",
+    "mart.subscriptions_summary는 billing 없이 user 원본으로 완결(항목 3). 매출 금액만 스테이징에 의존.",
+    "mart에 billing FOREIGN SERVER/USER MAPPING을 만들지 않는다(net-billing 무교차 정적 보장)."
+  ],
+  "doneWhen": [
+    "SELECT * FROM \"mart\".\"revenue_monthly\" 조회 가능(초기 0행, 스키마/컬럼 계약 충족).",
+    "mart에 billing 서버/유저매핑 없음(정적 확인) → net-billing 무교차.",
+    "billing mart_export.v_revenue_monthly가 PCI-safe(식별자 없음)로 준비됨(항목 2)."
+  ],
+  "verify": [
+    "psql SELECT * FROM mart.revenue_monthly (에러 없음, 0행 허용)",
+    "grep으로 db/mart/migrations에 billing-db/net-billing/CREATE SERVER ... billing 부재 확인",
+    "revenue_monthly 컬럼이 finance agent.mjs 소비 형태와 정합인지 대조"
+  ]
+}

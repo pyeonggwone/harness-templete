@@ -1,0 +1,11 @@
+- [00-index.json] 전체 기준 확인 (globalRules·doneWhen·소비 계약·뷰 인벤토리)
+- [01-mart-container-roles.json] 구현
+- implementation-checklist.md 에서 [01-mart-container-roles.json] 에 해당하는 항목 구현시 체크표시
+- [02-source-anonymized-export.json] 구현
+- implementation-checklist.md 에서 [02-source-anonymized-export.json] 에 해당하는 항목 구현시 체크표시
+- [03-fdw-aggregate-views.json] 구현
+- implementation-checklist.md 에서 [03-fdw-aggregate-views.json] 에 해당하는 항목 구현시 체크표시
+- [04-billing-revenue-mart.json] 구현
+- implementation-checklist.md 에서 [04-billing-revenue-mart.json] 에 해당하는 항목 구현시 체크표시
+- [05-consumer-wiring-validation.json] 구현
+- implementation-checklist.md 에서 [05-consumer-wiring-validation.json] 에 해당하는 항목 구현시 체크표시

@@ -1,0 +1,31 @@
+{
+  "id": "01-login-overlay-ui",
+  "title": "로그인 오버레이 UI (web-lite)",
+  "dependsOn": [],
+  "parallelWith": ["02-auth-orchestrator-bff"],
+  "goal": "메인의 '로그인' 클릭 시 인라인 패널 대신 화면 중앙 모달 오버레이를 띄우고, 중앙에 3버튼(Google/Microsoft 개인/Microsoft 조직)을 배치.",
+  "files": [
+    "app/localization.md-platform/apps/web-lite/public/index.html",
+    "app/localization.md-platform/apps/web-lite/public/styles/components.css",
+    "app/localization.md-platform/apps/web-lite/public/styles/layout.css",
+    "app/localization.md-platform/apps/web-lite/public/scripts/authFlow.js",
+    "app/localization.md-platform/apps/web-lite/public/scripts/loginFlow.js"
+  ],
+  "implementation": [
+    "index.html: #identityPanel을 #loginModal(backdrop + 중앙 dialog)로 재구성. 버튼 3개 #googleLoginButton·#microsoftPersonalLoginButton·#microsoftOrgLoginButton + 라벨/아이콘/설명.",
+    "로그인 상태 요약(#identitySummary)·로그아웃 버튼은 유지(모달 밖 헤더 영역).",
+    "styles/components.css(+layout.css): .login-modal-overlay(fixed, 반투명 backdrop), .login-modal(중앙, --panel/--line/--accent 변수 재사용), .login-modal .provider-button. 모바일 풀스크린 반응형.",
+    "scripts/authFlow.js: 모달 open('로그인' 클릭)/close(backdrop·ESC·닫기 버튼), 포커스 트랩, role=dialog·aria-modal=true, 최초 포커스/복귀. 기존 Work/Personal 숨김 로직 제거.",
+    "버튼 onclick → 항목 2 start URL(/api/auth/oauth/{google|microsoft|microsoft-org}/start?redirect=…). googleLogin.js는 공용 loginFlow.js로 통합(3 provider)."
+  ],
+  "doneWhen": [
+    "'로그인' 클릭 시 중앙 오버레이 + 3버튼 표시.",
+    "ESC/backdrop/닫기 버튼으로 닫힘, 포커스 트랩·aria-modal 동작(키보드 접근성).",
+    "각 버튼이 해당 provider start URL로 이동.",
+    "node --check 로 scripts JS 문법 통과, 기존 CSS 변수만 사용(시각 회귀 없음)."
+  ],
+  "verify": [
+    "node --check public/scripts/authFlow.js && node --check public/scripts/loginFlow.js",
+    "브라우저(또는 정적 점검)로 모달 open/close·포커스·버튼 링크 확인"
+  ]
+}

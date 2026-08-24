@@ -1,0 +1,29 @@
+{
+  "id": "01-wiring-parity",
+  "title": "배선 parity 가드 (departments ≡ compose ≡ bicep)",
+  "dependsOn": [],
+  "parallelWith": ["02-department-effectiveness", "03-mart-readonly"],
+  "goal": "departments/*(10)·compose.ai-org.yml 부서 서비스(10)·deploy/container-apps/main.bicep의 departments 배열(10)이 정확히 같은 10부서 집합임을 실행 가능하게 고정하고, 하나라도 어긋나면(drift) 실패시킨다.",
+  "files": [
+    "ai-organization/test/wiring-parity.test.mjs",
+    "ai-organization/compose.ai-org.yml (읽기 전용 대상)",
+    "ai-organization/deploy/container-apps/main.bicep (읽기 전용 대상)",
+    "ai-organization/departments/* (읽기 전용 대상)"
+  ],
+  "implementation": [
+    "신규 test/wiring-parity.test.mjs(node:test) — 외부 의존성 0.",
+    "departments/ 스캔→디렉토리명 집합 A(현재 10).",
+    "compose.ai-org.yml 텍스트 읽기→'DEPT: <id>' 라인 정규식으로 집합 B 추출(YAML 파서 미사용).",
+    "main.bicep의 'param departments array = [ ... ]' 블록에서 따옴표 문자열 집합 C 추출.",
+    "정규 10부서 CANONICAL 상수(ai-human-resources·cloud-ai·devices·experiences·finance·legal-compliance·microsoft-ai·product-commercial·strategy·technology)를 테스트 상단에 문서화.",
+    "assert: sorted(A)=sorted(B)=sorted(C)=CANONICAL. 하나라도 빠지면 실패."
+  ],
+  "doneWhen": [
+    "node --test test/wiring-parity.test.mjs 통과.",
+    "departments·compose·bicep 세 소스가 동일한 10부서.",
+    "임의 소스에서 부서 하나 누락 시 테스트 실패(drift 가드 실효)."
+  ],
+  "verify": [
+    "cd ai-organization && node --test test/wiring-parity.test.mjs"
+  ]
+}

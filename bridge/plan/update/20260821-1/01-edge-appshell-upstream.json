@@ -1,0 +1,29 @@
+{
+  "id": "01-edge-appshell-upstream",
+  "title": "edge → 실 app-shell 업스트림 배선 (edge compose)",
+  "dependsOn": [],
+  "parallelWith": ["02-appshell-build-and-wiring"],
+  "goal": "edge의 업스트림 app-shell:4000이 echo mock이 아니라 실 bridge/app-shell 컨테이너가 되도록 edge compose를 배선한다. mock은 독립 검증용으로 옵션화한다.",
+  "files": [
+    "bridge/edge/compose.edge.yml",
+    "bridge/edge/config/routes.md",
+    "bridge/edge/plan.md",
+    "bridge/edge/.env.example"
+  ],
+  "implementation": [
+    "compose.edge.yml 최상단에 include: [{ path: ../app-shell/compose.app-shell.yml }] 추가 → 실 app-shell 서비스(build ../app-shell, net alias app-shell)를 edge와 함께 기동. 정의 SoT는 app-shell 파일 하나로 유지(중복 금지).",
+    "기존 app-shell mock 서비스를 app-shell-mock으로 개명(서비스 키). container_name: bridge-edge-mock-appshell·profiles:[mock]·net-edge 유지. 실 서비스명(app-shell) 점유 해제.",
+    "edge 서비스 depends_on에 app-shell: { condition: service_healthy } 추가(실 경로). mock-only 독립 검증은 별도 override로 수행하도록 문서화.",
+    "APP_SHELL_UPSTREAM 기본값 http://app-shell:4000 불변(실 컨테이너 alias와 일치). edge(net-edge/app/obs)↔app-shell(net-edge/app/data/obs) 도달성 확인.",
+    "routes.md §8·plan.md §5·.env.example의 mock 독립 검증 절차를 APP_SHELL_UPSTREAM=http://app-shell-mock:4000 override로 갱신(계약 표 자체는 불변)."
+  ],
+  "doneWhen": [
+    "docker compose -f bridge/edge/compose.edge.yml config가 실 app-shell(build ../app-shell)을 포함하고 app-shell-mock은 profiles:[mock]로만 나타난다.",
+    "기본(profile 미지정) 기동 시 bridge-edge-mock-appshell 미기동, 실 app-shell이 업스트림.",
+    "routes.md §8·plan.md §5 독립 mock 검증이 app-shell-mock override로 여전히 성립."
+  ],
+  "verify": [
+    "docker compose -f bridge/edge/compose.edge.yml config --services  (app-shell 포함, app-shell-mock은 --profile mock에서만)",
+    "docker compose -f bridge/edge/compose.edge.yml config | findstr /C:\"mendhak/http-https-echo\"  (app-shell-mock 아래에만 위치 확인)"
+  ]
+}

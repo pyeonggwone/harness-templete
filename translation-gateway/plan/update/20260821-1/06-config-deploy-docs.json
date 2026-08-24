@@ -1,0 +1,34 @@
+{
+  "id": "06-config-deploy-docs",
+  "title": "config · env · deploy · docs (0-dep, supervised)",
+  "dependsOn": [],
+  "goal": "worker 연결에 필요한 설정/배포/문서를 gateway 컨벤션대로 추가한다(신규 기능 아님 — 배선 지원). 미설정 시 기존 동작 불변.",
+  "files": [
+    "app/translation-gateway/lib/config.mjs",
+    "app/translation-gateway/.env.example",
+    "app/translation-gateway/worker/.env.example",
+    "app/translation-gateway/deploy/README.md",
+    "app/translation-gateway/worker/README.md"
+  ],
+  "referenceReadOnly": [
+    "app/translation-gateway/lib/config.mjs (loadConfig env→config 패턴)",
+    "app/translation-gateway/deploy/README.md (설치·기동 안내 컨벤션)",
+    "../../TODO.md (P0 실행 구조 결정·P2 데이터 정책)"
+  ],
+  "implementation": [
+    "lib/config.mjs: pilotWorkerUrl(PILOT_WORKER_URL), pilotWorkerSecret(PILOT_WORKER_SECRET), qaThreshold(QA_THRESHOLD 기본 0.95), qaValidationUrl(QA_VALIDATION_URL 기본 http://127.0.0.1:4010/validate) 추가. 미설정 시 기존 동작 불변.",
+    ".env.example + worker/.env.example: 위 키 + supervised 제약 주석(무인/공개 노출 비권장) 추가.",
+    "deploy/README.md(또는 worker/README.md): worker를 supervised desktop에 설치·기동하는 안내 — 사용자 로그인 세션 스케줄드 태스크/수동 기동, COM/PowerPoint 선결. 무인 서비스 등록 금지 명시(TODO P0 근거 + Microsoft unattended Office 비지원 링크).",
+    "데이터 정책 명문화: gateway/worker README에 '사용자 문서·번역문 모델 학습 미사용' 정책 1절 추가(TODO P2)."
+  ],
+  "doneWhen": [
+    "신규 env 키가 config에 반영되고 미설정 시 회귀 없음",
+    ".env.example/README에 supervised 제약·데이터 정책 명시",
+    "node --check lib/config.mjs"
+  ],
+  "verify": [
+    "node --check app/translation-gateway/lib/config.mjs",
+    "PILOT_WORKER_URL 미설정 시 config 기본값 유지·기존 테스트 회귀 없음",
+    "README/.env.example에 supervised 제약·데이터 정책 문구 확인"
+  ]
+}

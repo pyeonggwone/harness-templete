@@ -1,0 +1,29 @@
+{
+  "id": "01-mart-container-roles",
+  "title": "mart 컨테이너 · 격리 role 골격",
+  "dependsOn": [],
+  "parallelWith": ["02-source-anonymized-export"],
+  "goal": "db/mart/에 postgres:16 컨테이너 정의(Dockerfile + migrations 골격)를 만들고 compose.db.yml에 mart-db(net-db) 서비스를 additive로 배선한다. 소비자 역할 mart_ro와 postgres_fdw 확장 골격을 세운다.",
+  "files": [
+    "db/mart/Dockerfile",
+    "db/mart/migrations/000_roles.sql",
+    "db/compose.db.yml"
+  ],
+  "implementation": [
+    "db/mart/Dockerfile: FROM postgres:16 + COPY migrations/ /docker-entrypoint-initdb.d/ (admin/Dockerfile 패턴 미러).",
+    "db/mart/migrations/000_roles.sql: CREATE EXTENSION IF NOT EXISTS postgres_fdw; mart_ro LOGIN 역할(dev 비번, read-only) 생성; mart 소유자 역할(mart_owner 또는 postgres 슈퍼유저 사용) 확인; REVOKE CREATE ON SCHEMA public FROM PUBLIC.",
+    "db/compose.db.yml: mart-db 서비스 추가 — build ./mart, image db-mart:16, container_name mart-db, networks [net-db], expose 5432, restart unless-stopped, command postgres -c max_connections=100, healthcheck pg_isready, depends_on user-db/app-db/admin-db: condition service_healthy.",
+    "volumes에 mart_db_data: name db-domain-mart-data 추가.",
+    "FDW 대상 접속 정보는 dev 기본값(host user-db/app-db/admin-db, port 5432, role mart_reader)로 이후 migration에 인라인, 운영은 secret 주입."
+  ],
+  "doneWhen": [
+    "db/mart/Dockerfile·000_roles.sql 존재, mart_ro 정의, postgres_fdw 확장 생성.",
+    "compose.db.yml에 mart-db가 net-db 단독으로 붙고 user/app/admin service_healthy 이후 기동하도록 배선.",
+    "mart-db에 billing/net-billing 참조 없음(net 무교차)."
+  ],
+  "verify": [
+    "compose config(또는 정적 검토)로 mart-db 네트워크=net-db 단독, depends_on healthy 확인",
+    "Test-Path db/mart/Dockerfile, db/mart/migrations/000_roles.sql",
+    "grep으로 mart-db 블록에 net-billing 미참조 확인"
+  ]
+}

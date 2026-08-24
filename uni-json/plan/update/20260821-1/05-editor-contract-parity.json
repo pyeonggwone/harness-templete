@@ -1,0 +1,29 @@
+{
+  "schema": "vte.plan-task",
+  "id": "05-editor-contract-parity",
+  "title": "editor 패치 계약 ↔ converter applyDocumentPatch 확인",
+  "gap": "editor 패치(op text/move/resize; block.targetText·layout·metadata.table.cells)가 converter applyDocumentPatch 와 일치해야 함. 현재 일치로 확인되나 03 변경(part metadata) 후 무회귀 검증 필요.",
+  "targets": [],
+  "readOnly": true,
+  "verifyTargets": [
+    "app/uni-json/services/uni-json-editor/public/editor.js",
+    "app/uni-json/services/uni-json-editor/SAVE-FEATURES.md",
+    "app/uni-json/services/uni-json-converter/src/documentUpdate.ts"
+  ],
+  "implementation": [
+    "editor 패치 op(text/move/resize)과 대상 필드(block.targetText, block.layout.x/y/width/height, block.metadata.table.cells, asset.layout)를 converter applyDocumentPatch 매핑과 대조.",
+    "03에서 추가한 metadata.part 가 patch 반영 시 보존되는지 확인(applyDocumentPatch 가 metadata 병합/보존).",
+    "계약 밖 신규 조작(블록 삽입/삭제·스타일 편집·자산 업로드) 도입 금지. 불일치 발견 시에만 서지컬 보정."
+  ],
+  "doneWhen": [
+    "text/move/resize 패치가 대상 필드에 정확 반영되고 기존 metadata(part 포함) 보존 확인.",
+    "editor typecheck(echo) 및 converter typecheck 무회귀."
+  ],
+  "verify": [
+    "documentUpdate.ts applyDocumentPatch 의 op 분기와 SAVE-FEATURES.md 패치 표 대조.",
+    "06 계약 테스트에 text 패치 후 targetText 반영 + metadata 보존 케이스 포함."
+  ],
+  "outOfScope": [
+    "에디터 신규 편집 기능, 협업/undo 스택."
+  ]
+}

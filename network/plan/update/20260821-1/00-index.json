@@ -1,0 +1,61 @@
+{
+  "id": "00-index",
+  "title": "network 프로덕션 하드닝 — 전체 기준(globalRules)",
+  "case": "network",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/network/master_plan.md",
+  "indexSeed": ".plan/_pipeline-index.md #3 (network/ · 80% · Wave 4)",
+  "decisions": {
+    "scope": "변경은 network/ 로 한정. 모듈 compose(포트 게시 주체)는 편집하지 않는다. network 계층은 하드닝 정책·검증 게이트·절차 문서를 소유",
+    "hardeningProfile": "verify.ps1 -Hardened(프로덕션 모드)가 '게시된 호스트 포트=edge:443 단독'을 강하게 단언. 기본(dev) 모드는 기존 443-단독 점검 유지",
+    "reachability": "finalize.ps1 -Hardened 가 하드닝 reachability map(edge:443 인바운드만, dev 포트 내부 전용) 출력 + 하드닝 게이트 호출",
+    "procedure": "external.md §1.1 dev 예외표를 하드닝 절차(프로덕션 프로파일 dev 포트 제거 단계 + verify 게이트 + 하드닝 reachability)로 공식화",
+    "sotSync": "registry.md 외부노출 열/dev 포트 주석을 하드닝 프로파일 + verify 게이트로 동기화. external.md ↔ verify.ps1 ↔ registry.md 일치",
+    "pmfFreeze": "신규 기능 금지. 신규 compose/프로파일 파일 생성 금지. 기존 스크립트에 하드닝 스위치만 추가"
+  },
+  "globalRules": [
+    "변경 범위: network/ 디렉터리 + 명시된 크로스레퍼런스(external.md·finalize.ps1·verify.ps1·registry.md)로 한정. 모듈 compose 편집 금지",
+    "하드닝 불변식: 프로덕션 프로파일 기동 시 게시(host-published)된 포트는 edge:443(=bridge-edge) 하나뿐. 그 외 컨테이너 호스트 포트 게시 0",
+    "dev 예외 유지: 기본(dev) 모드에서는 현 PoC 포트(3000/3001/3003/4010/5432/8108) 계속 허용. 하드닝은 opt-in 스위치(-Hardened)로만 강제(회귀 없음)",
+    "검증=doneWhen 게이트: 'verify 통과'=verify.ps1 -Hardened 가 비-edge 게시 포트 0 확인해 FAIL=0. docker 미기동 시 SKIP(실패 아님)",
+    "SoT 일치: external.md(정책) ↔ verify.ps1(점검) ↔ registry.md(가입/노출 표) 항상 일치. 한쪽만 바꾸지 않는다",
+    "HITL 경계: 토폴로지·생성주체·internal 플래그·단일 인바운드(edge:443) 정의 변경 금지. 본 작업은 강화·검증만",
+    "보안: 스크립트에 비밀·공인 IP 하드코딩 금지(이름 기반 --resolve)",
+    "기존 사용자 파일을 덮어쓰지 않는다(구현 전 현재 내용 확인 — Discovery 완료)"
+  ],
+  "currentState": {
+    "portPublisher": "포트 게시 주체=모듈 compose(network/ 밖). .deploy/check-result.txt(2026-06-21 ALL PASS): bridge-edge:443(net-edge, 유지), web:3000·uni-json-postgres:5432·uni-json-typesense:8108·validation-pptx:4010(net-app), obs-grafana:3001(net-obs), main-platform:3003(ai-org)",
+    "networkOwned": "network 계층 소유: external.md(inbound/egress)·registry.md(6망 가입/노출 SoT)·verify.ps1(연결 매트릭스, exit=FAIL 개수)·finalize.ps1(기동 후 마무리+reachability)·_canonical.ps1(망 데이터 SoT)·ensure-networks.ps1(생성 주체)",
+    "verifyNow": "verify.ps1 6번 항목=단일 인바운드(443): docker ps ':443->' 로 443 게시가 edge 단독인지만 확인. dev 포트 게시 여부 미점검 → 하드닝 불변식 미강제",
+    "finalizeNow": "finalize.ps1 reachability map 이 dev 경로(web:3000 직접 등) 그대로 출력. 하드닝 변형/게이트 호출 없음",
+    "externalNow": "external.md §1.1 dev 호스트 포트 예외표(7행)+하드닝 시 열(목표 서술)만. 절차·verify 게이트 없음. §4 점검은 비-edge 443 미게시 수준",
+    "registryNow": "registry.md §1 표 외부노출 열 edge만 443/❌. dev 포트 하드닝은 policy.agent.md 에만 주석. registry 본문에 하드닝 프로파일/게이트 참조 없음"
+  },
+  "devPorts": [
+    "web(localization-md-web):3000",
+    "obs-grafana:3001",
+    "main-platform:3003",
+    "validation-pptx:4010",
+    "uni-json-postgres:5432",
+    "uni-json-typesense:8108"
+  ],
+  "executionOrder": ["01", "02", "03", "04"],
+  "items": [
+    "01-verify-hardened-gate.json",
+    "02-finalize-hardened-reachability.json",
+    "03-external-hardening-procedure.json",
+    "04-registry-sot-sync.json"
+  ],
+  "doneWhenGlobal": [
+    "하드닝 프로파일 기동 시(모듈 dev ports 제거 전제) verify.ps1 -Hardened 가 edge:443 외 게시 호스트 포트 0 확인 → FAIL=0",
+    "verify.ps1/finalize.ps1 -Hardened -DryRun 정상 종료(구문·로직 오류 0)",
+    "external.md 하드닝 절차 + registry.md SoT 동기화(끊긴 참조 0, dev 포트 목록 일치)",
+    "기본(dev) 모드 verify/finalize 회귀 없음"
+  ],
+  "risks": [
+    "모듈 compose 미편집: 실제 ports: 제거는 모듈 소유자 몫(범위 밖). network 는 강제(verify)·절차(external)만 제공. 경계를 절차 A/B 로 문서화",
+    "docker 미기동 환경: verify 전체 SKIP(실패 아님) → 하드닝 게이트 실증은 -Hardened -DryRun + 구문 점검으로 대체",
+    "HITL 경계: 단일 인바운드(edge:443) 정의는 불변. 강화·검증만(정의 변경 시 사람 승인)",
+    "회귀 방지: -Hardened 는 opt-in. 기본 dev 모드 동작·출력 불변"
+  ]
+}

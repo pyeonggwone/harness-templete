@@ -1,0 +1,25 @@
+{
+  "id": "04-registry-sot-sync",
+  "title": "registry.md SoT 동기화 (외부노출 · 하드닝 프로파일)",
+  "dependsOn": ["01-verify-hardened-gate", "02-finalize-hardened-reachability"],
+  "parallelWith": ["03-external-hardening-procedure"],
+  "goal": "registry.md 의 외부노출 열/주석을 하드닝 프로파일 + verify 게이트로 동기화한다. globalRules(단일 인바운드)와 external.md 절차의 참조를 일치시킨다.",
+  "files": [
+    "network/registry.md"
+  ],
+  "implementation": [
+    "§0 globalRules 3번(단일 공개 인바운드 edge:443) 아래 또는 §1 표 하단에 '프로덕션 하드닝: dev 호스트 포트(web:3000·grafana:3001·main-platform:3003·validation-pptx:4010·uni-json-postgres:5432·uni-json-typesense:8108)는 PoC 예외. 프로덕션 프로파일에서 제거 → edge:443 단독. 강제·검증=verify.ps1 -Hardened · 절차=external.md §1.2' 한 문단 추가.",
+    "§1 표 외부노출 열의 'edge만 443' 표기는 유지(정의 불변). 표 각주로 'dev 예외 포트는 external.md §1.1, 하드닝 제거는 §1.2' 참조 추가.",
+    "§4(생성/정렬) '마무리 검증은 finalize.ps1 · verify.ps1' 문구에 '(하드닝: -Hardened)' 를 덧붙여 게이트 존재를 SoT 에 반영.",
+    "_canonical.ps1 망 데이터는 변경 없음(토폴로지 불변) — registry ↔ _canonical 일치 유지."
+  ],
+  "doneWhen": [
+    "registry.md 에 하드닝 프로파일 + verify.ps1 -Hardened + external.md §1.2 참조가 추가된다.",
+    "외부노출 정의(edge만 443)는 불변, 하드닝은 주석/각주로만 참조(HITL 경계 준수).",
+    "registry ↔ external ↔ verify 의 dev 포트/게이트 문구 일치."
+  ],
+  "verify": [
+    "registry.md 내 링크(verify.ps1/external.md/_canonical.ps1) 끊김 0.",
+    "policy.agent.md 의 dev 포트 목록과 registry/external 목록 일치(문서 정합)."
+  ]
+}

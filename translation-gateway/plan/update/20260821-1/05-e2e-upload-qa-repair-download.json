@@ -1,0 +1,31 @@
+{
+  "id": "05-e2e-upload-qa-repair-download",
+  "title": "E2E 배선·검증 (업로드→상태→QA→Repair→다운로드)",
+  "dependsOn": ["04-failure-isolation-separate-result", "06-config-deploy-docs"],
+  "goal": "전 구간 E2E를 mock worker로 재현하는 스크립트·테스트를 추가하고, 실 COM 경로는 Windows Pilot 호스트용 게이트 검증으로 분리한다.",
+  "files": [
+    "app/translation-gateway/scripts/e2e-pilot.mjs",
+    "app/translation-gateway/test/pilot-e2e.test.mjs"
+  ],
+  "referenceReadOnly": [
+    "app/translation-gateway/scripts/e2e-queue.mjs (in-process gateway·instrumented runner 패턴)",
+    "app/translation-gateway/scripts/verify-engine.mjs (실 엔진·ZIP 무결성 검증 패턴)",
+    "app/translation-gateway/test/gateway-contract.test.mjs (HTTP 계약 E2E)"
+  ],
+  "implementation": [
+    "scripts/e2e-pilot.mjs(신규): mock worker(또는 GATEWAY_RUNNER=noop+worker stub)로 업로드 → GET /jobs/:id·SSE phase(translate/qa/repair) 확인 → /jobs/:id/download로 보정본 수신, 크기>0·OOXML 무결성(PK+[Content_Types].xml) 검증. 실패 케이스: 무결성 탈락 주입 시 원본 불변+result 리포트 확인.",
+    "test/pilot-e2e.test.mjs(신규): worker executor 주입(mock)으로 phase 전이·download·실패 격리를 node --test로 검증(0-dep, 실 COM/docker 불필요).",
+    "실 COM 게이트: RUN_PILOT_E2E=1 + PILOT_WORKER_URL 설정 시 실 worker(ppt-translate-v3 COM)로 verify-engine.mjs 유사 회귀 — Windows+PowerPoint 호스트에서만 실행(현 환경 불가, 문서화). doneWhen 근거(실 PPTX 1건)는 이 게이트에서 확정."
+  ],
+  "doneWhen": [
+    "mock E2E(node scripts/e2e-pilot.mjs + node --test)가 translate→qa→repair→download 성공",
+    "실패 격리(원본 불변+result 리포트) 통과",
+    "실 COM E2E는 Windows Pilot 호스트에서 RUN_PILOT_E2E=1로 재현(환경 게이트)"
+  ],
+  "verify": [
+    "node --check app/translation-gateway/scripts/e2e-pilot.mjs",
+    "node scripts/e2e-pilot.mjs (mock, 성공+실패 케이스)",
+    "node --test app/translation-gateway/test/pilot-e2e.test.mjs",
+    "실 COM: RUN_PILOT_E2E=1 (Windows Pilot 호스트 게이트, 현 환경 skip)"
+  ]
+}

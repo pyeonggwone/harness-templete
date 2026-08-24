@@ -1,0 +1,49 @@
+{
+  "schema": "vte.plan-task",
+  "id": "00-index",
+  "stamp": "20260821-1",
+  "item": "#8 uni-json",
+  "source": "app/uni-json",
+  "scope": "app/uni-json/ only",
+  "purpose": "전체 기준(globalRules) + engine unijson SoT 계약 + 대상/검증 파일. 구현 대상 아님(확인용).",
+  "globalRules": [
+    "PMF-FREEZE: 명시된 계약/parity 갭만 보수. 신규 기능 금지(신규 export write 빌더, PDF 폼필드, 에디터 신규 조작, EPUB3 fixed-layout 등).",
+    "기존 사용자 파일 덮어쓰기 금지: 구현 전 현재 내용 확인, 서지컬 편집만.",
+    "보안: 시크릿 비추적, 입력 경계에서만 검증(OWASP). 세그먼트 파싱 시 경로탈출/임의실행 금지.",
+    "변경 범위: app/uni-json/ 로 한정. engine unijson.py 는 읽기 전용 SoT(수정 금지).",
+    "무회귀: pptx(slide) 기존 동작 유지하며 docx(part) 정합 추가."
+  ],
+  "contract": {
+    "engineUnijson": {
+      "top": ["schema=vte.uni-json", "engine", "format", "source", "sourceLang", "targetLang", "segments[]", "meta"],
+      "segment": {
+        "pptx (ppt-translate-v3-oxml)": ["id", "slide", "shape", "sourceText", "targetText", "needsReview", "reason"],
+        "docx (docs-translate-v2-oxml)": ["id", "part", "path", "sourceText", "targetText", "needsReview", "reason"]
+      },
+      "sotFiles": [
+        "app/localization.md-engine/engines/ppt-translate-v3-oxml/src/ppt_translate_oxml/unijson.py",
+        "app/localization.md-engine/engines/docs-translate-v2-oxml/src/docs_translate_oxml/unijson.py"
+      ]
+    }
+  },
+  "targets": [
+    "app/uni-json/services/uni-json-converter/src/fromSource.ts",
+    "app/uni-json/services/uni-json-converter/src/engineArtifacts.ts",
+    "app/uni-json/services/uni-json-converter/test/*.mjs (신규)",
+    "app/uni-json/services/uni-json-converter/package.json"
+  ],
+  "verifyFiles": [
+    "app/uni-json/services/uni-json-viewer/public/renderer.js",
+    "app/uni-json/services/uni-json-editor/**",
+    "app/uni-json/services/uni-json-converter/src/documentUpdate.ts"
+  ],
+  "children": [
+    "01-contract-baseline.json",
+    "02-segment-field-alignment.json",
+    "03-docs-part-path-parity.json",
+    "04-viewer-format-parity.json",
+    "05-editor-contract-parity.json",
+    "06-tests-and-contracts.json",
+    "07-manual-verification.json"
+  ]
+}

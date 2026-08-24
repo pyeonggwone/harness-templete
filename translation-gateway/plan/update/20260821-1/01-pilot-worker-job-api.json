@@ -1,0 +1,41 @@
+{
+  "id": "01-pilot-worker-job-api",
+  "title": "Windows Pilot worker job API (supervised desktop worker)",
+  "dependsOn": [],
+  "goal": "COM(ppt-translate-v3)을 구동하는 최소 0-dep Node HTTP worker를 app/translation-gateway/worker/에 신설한다. gateway가 위임할 실 job API(제출·상태·아티팩트)를 제공하고, 내부적으로 번역→QA(validation)→문서 Repair를 순차 실행해 보정 PPTX+슬라이드별 QA 리포트를 산출한다.",
+  "runtime": "supervised desktop only — 사용자 로그인 Windows 세션. unattended service/공개 멀티테넌트 금지(TODO P0)",
+  "files": [
+    "app/translation-gateway/worker/server.mjs",
+    "app/translation-gateway/worker/lib/runner.mjs",
+    "app/translation-gateway/worker/lib/jobstore.mjs",
+    "app/translation-gateway/worker/lib/config.mjs",
+    "app/translation-gateway/worker/package.json",
+    "app/translation-gateway/worker/.env.example"
+  ],
+  "referenceReadOnly": [
+    "app/translation-gateway/lib/engines.mjs (buildCommand com 분기·spawnExecutor 패턴 재사용)",
+    "app/translation-gateway/lib/capabilities.mjs (COM/PowerPoint 가용성 게이팅)",
+    "app/translation-gateway/lib/workspace.mjs (job dir·산출물 수집 컨벤션)",
+    "app/localization.md-engine/engines/ppt-translate-v3/ppt_translate.py (CLI run + --validation-url/--validation-threshold)"
+  ],
+  "implementation": [
+    "worker/server.mjs(vanilla node http, 기본 127.0.0.1:4020): POST /jobs(멀티파트 또는 raw PPTX + 옵션 sourceLang/targetLang/threshold → jobId 발급 → job dir 저장 → 비동기 실행 → 202 {jobId,status}). GET /jobs/:id({status,phase,message,logs tail,outputs[]}, phase=translate|qa|repair). GET /jobs/:id/artifact/:name(산출물 스트림, 경로 트래버설 방지). GET /health({ok,service:'pilot-worker',com,ppt}).",
+    "worker/lib/runner.mjs: ppt-translate-v3를 validation 활성으로 spawn — uv run --python 3.12 ppt_translate.py run <src> --validation-url <QA_VALIDATION_URL> --validation-threshold <t> --no-move-done. stdout/stderr 라인펌프(UTF-8), 산출물({stem}_KR.pptx/validation-pptx-result.json/verification.json)을 job output/으로 수집. COM 미가용 시 unavailable 사유 반환.",
+    "worker/lib/jobstore.mjs: job 메타를 job dir job.json으로 영속(crash recovery). 0-dep 파일 기반. 상태 전이·로그 tail 저장.",
+    "worker/lib/config.mjs: env→config(PORT=4020, BIND=127.0.0.1, PILOT_WORKER_SECRET, QA_VALIDATION_URL, QA_THRESHOLD, ENGINE_DIR override, *_BIN). 미설정 시 로컬 기본.",
+    "supervised 제약: 기본 127.0.0.1 바인드 + x-pilot-secret 필수 헤더 검증(미일치 401/403). 공개 바인드는 opt-in env로만 허용하되 비권장 명시.",
+    "worker/package.json: @vte/pilot-worker 0-dep, type=module, scripts(start=node server.mjs, test=node --test test/*.test.mjs)."
+  ],
+  "doneWhen": [
+    "POST /jobs(PPTX) → GET /jobs/:id가 translate→qa→repair→done phase 전이 노출",
+    "GET /jobs/:id/artifact/<보정본> 다운로드 가능(크기>0)",
+    "COM 미가용 호스트에서 unavailable 사유 반환(엔진 미실행)",
+    "공유 시크릿 없는 요청 401/403"
+  ],
+  "verify": [
+    "node --check app/translation-gateway/worker/server.mjs",
+    "node --check app/translation-gateway/worker/lib/runner.mjs",
+    "mock 실행: noop runner 주입으로 POST /jobs→GET /jobs/:id phase 전이·artifact 다운로드 확인(실 COM 불필요)",
+    "실 COM(Windows Pilot 호스트): uv run ppt_translate.py run <sample.pptx> 산출물 수집 확인"
+  ]
+}

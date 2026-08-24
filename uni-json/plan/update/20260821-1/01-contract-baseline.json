@@ -1,0 +1,38 @@
+{
+  "schema": "vte.plan-task",
+  "id": "01-contract-baseline",
+  "title": "engine unijson ↔ converter 계약 SoT 명문화",
+  "gap": "계약 암묵 파싱 의존 — 기준 미고정",
+  "targets": [],
+  "readOnly": true,
+  "implementation": [
+    "engine unijson SoT 계약(상단 키 + pptx/docx 세그먼트 키 + 공통 sourceText/targetText)을 본 JSON에 고정한다.",
+    "converter 리더 함수 ↔ engine 키 매핑표를 명시해 02/03 항목의 수용 기준으로 삼는다.",
+    "코드 변경 없음 — 후속 항목의 계약 기준(baseline) 역할."
+  ],
+  "mapping": {
+    "sourceText": {
+      "engineKey": "sourceText (docx/pptx 공통)",
+      "converter.fromSource.textFromSegment": "text ?? source ?? sourceText ?? original ?? value (OK)",
+      "converter.engineArtifacts.sourceTextFromSegment": "source ?? raw_text ?? text (MISSING sourceText → 02에서 보수)"
+    },
+    "targetText": {
+      "engineKey": "targetText",
+      "converter.fromSource.targetFromSegment": "translated ?? target ?? targetText ?? translation (OK)",
+      "converter.engineArtifacts.targetTextFromSegment": "translated ?? translated_text ?? translatedText ?? targetText ?? target ?? text (OK)"
+    },
+    "pageKey": {
+      "pptx": "slide",
+      "docx": "part",
+      "converter.fromSource.pageKeyForBlock": "slide ?? page ?? chapter (MISSING part → 03에서 보수)",
+      "converter.engineArtifacts.pageKeyFromSegment": "slide ?? page ?? chapter ?? section (MISSING part → 03에서 보수)"
+    }
+  },
+  "doneWhen": [
+    "pptx/docx 세그먼트 키·텍스트 키·페이지 키 계약이 매핑표로 고정됨.",
+    "02/03/06 이 본 계약을 수용 기준으로 참조."
+  ],
+  "verify": [
+    "engine unijson.py 2종의 build_uni_json 세그먼트 키가 매핑표와 일치하는지 재확인(읽기 전용)."
+  ]
+}

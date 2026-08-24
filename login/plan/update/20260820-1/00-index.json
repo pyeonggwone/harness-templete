@@ -1,0 +1,45 @@
+{
+  "id": "00-index",
+  "title": "로그인 기능 수정 — 전체 기준(globalRules)",
+  "case": "login",
+  "date": "20260820-1",
+  "sourceMasterPlan": ".plan/login/master_plan.md",
+  "decisions": {
+    "frontend": "로그인 오버레이=web-lite, 조직 대시보드=web(Next.js)",
+    "msButton": "가운데 Microsoft=개인(consumers), 3번째=organizations+관리자 동의",
+    "backend": "app/auth(Entra) 중심 재배선. bridge/login은 LOGIN_BACKEND 플래그로 폴백 유지 후 단계적 폐기(안전 경로)",
+    "session": "account service createSessionStore(app_session.sessions, x-session-id)로 통일",
+    "orgScope": "v1=표시 중심(조직 프로필+멤버 읽기전용). 초대/역할관리는 다음 단계",
+    "appRegistrations": "2종 — External ID(CIAM, 개인/소셜) + Workforce(조직). Graph 조직 권한은 테넌트별 admin consent"
+  },
+  "globalRules": [
+    "3버튼 매핑: Google→External ID(CIAM)+domain_hint=google.com / Microsoft개인→External ID native(consumers) / Microsoft조직→Workforce(Entra organizations)+adminConsent",
+    "보안: PKCE+state+nonce + id_token JWKS 검증(tokenValidator) 필수. 시크릿은 Key Vault. 관리자 동의 게이트",
+    "안전 경로: 신규 app/auth 경로를 추가하고 bridge/login은 LOGIN_BACKEND 플래그로 공존. 회귀 확인 후 폐기",
+    "세션 단일화: 콜백 성공→createSessionStore.create({userId,tenantId,loginMethod})→x-session-id 쿠키",
+    "DB 스키마 재사용: tenant.tenants(entra_tenant_id, tenant_kind=enterprise_federated), tenant_memberships, org_profiles, enterprise.federated_connections, entra_enrollments",
+    "ai-organization(사내 도구)과 customer 조직(tenant)을 혼동하지 않는다",
+    "기존 사용자 파일을 덮어쓰지 않는다(구현 전 현재 내용 확인)"
+  ],
+  "currentState": {
+    "webLiteLoginUi": "app/localization.md-platform/apps/web-lite/public/index.html #identityPanel(인라인). Google 활성, MS Work/Personal 숨김. 플레인 CSS, scripts(app.js/authFlow.js/googleLogin.js/views.js/api.js). BFF=web-lite/server.mjs",
+    "wiredBackend": "bridge/login/service/(/login/:provider,/callback/:provider, 쿠키 bridge_login_sid). uni-json identity/google.js·microsoft.js(classifyMicrosoftAccount, tenant 라우팅, admin consent), postgresIdentityStore.js",
+    "appAuthNewUnmounted": "app/auth: externalId.mjs·workforce.mjs(createAccessGuard/extractAccess)·adminConsent.mjs·onboarding.mjs·authRoutes.mjs(validator)·tokenValidator.mjs",
+    "orgDbServices": "db/user/migrations/001_identity,002_tenant,004_enterprise.sql; services/account(members/invites API, createSessionStore, tenants.mjs, graphImport.mjs=acquireGraphToken/importDirectory/provisionEntraUser)"
+  },
+  "executionOrder": ["02", "01", "03", "04", "05", "06"],
+  "items": [
+    "01-login-overlay-ui.json",
+    "02-auth-orchestrator-bff.json",
+    "03-ms-org-login-consent.json",
+    "04-entra-org-provisioning.json",
+    "05-graph-org-sync.json",
+    "06-org-web-dashboard.json"
+  ],
+  "risks": [
+    "로그인 이원화 정리: 콜백 URL·앱 등록 redirect URI 변경. LOGIN_BACKEND 플래그 공존 후 폐기",
+    "세션 통합: vte_sid → x-session-id 통일 필수(조직 엔드포인트 전제)",
+    "Graph 앱 권한: /organization·/users application permission + 테넌트별 admin consent(항목 3↔5 결합)",
+    "PMF-FREEZE(참고): repo TODO.md 기준 조직/소셜 확장은 제품 코어 밖 — 지시로 진행하나 범위 큼"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "02-worker-job-api",
+  "title": "실 worker job API 연결(inbound/http): 업로드 → 작업 상태 → QA → Repair",
+  "dependsOn": ["01-disable-source-autocorrect"],
+  "goal": "빈 placeholder(src/inbound/http)를 최소 worker job 어댑터로 실체화하여 validation-pptx를 실 job 라이프사이클(업로드 참조 → 상태 → QA → Repair)에 연결한다. QA는 기존 runValidation(autoCorrect 미전송) 재사용, Repair는 문서 수준 hand-off로 한정(source-code 수정 아님).",
+  "files": [
+    "app/localization.md-platform/services/validation-pptx/src/inbound/http/jobRoutes.ts",
+    "app/localization.md-platform/services/validation-pptx/src/inbound/http/jobStore.ts",
+    "app/localization.md-platform/services/validation-pptx/src/server.ts",
+    "app/localization.md-platform/services/validation-pptx/src/inbound/worker/.gitkeep",
+    "app/localization.md-platform/services/validation-pptx/README.md"
+  ],
+  "implementation": [
+    "jobStore.ts(신규): 인메모리 job store(멱등 — 동일 jobId 재생성은 기존 레코드 반환). 상태 전이 queued→running→done|failed. 필드(jobId, status, createdAt, input 참조, qa, repair, error). 실행기 runJob(request)는 runValidation 호출(autoCorrect 미포함)로 qa 산출 후 repair 요약. 크래시/timeout 방어는 기존 export/validate timeout 재사용.",
+    "jobRoutes.ts(신규): Fastify 플러그인. POST /jobs — body=upload 참조(jobId?, originalPptx|originalSlidesDir|originalTextSlidesDir…, translatedPptx|…, threshold?, analyzeWithVision?) → job 생성 후 { ok, jobId, status:'queued' }. autoCorrect는 절대 전달하지 않는다. GET /jobs/:id — { ok, data:{ jobId, status, qa?, repair? } }, status ∈ queued|running|done|failed(GW_STATUS_MAP 정렬).",
+    "QA 단계: runValidation(request, progress) 호출(autoCorrect 미포함) → qa={ overallStatus, totalSlides, passedSlides, failedSlides, layers, visionAnalyses }.",
+    "Repair 단계(문서 수준 hand-off): QA 실패 slide의 visionAnalyses[].differences(overflow/clipping/missing 등)·suggestedFixArea를 repair plan으로 요약 → repair={ status:'PASS'|'PLAN_READY'|'MANUAL_REVIEW', manualReviewRequired, items[] }. source-code 미수정 · requiresRestart 없음. (실 문서 자동 보정 엔진은 P2 별도 — 범위 밖.)",
+    "server.ts: app.register(jobRoutes)로 mount(기존 /validate 동기 경로 유지). src/inbound/worker/.gitkeep: 'render-worker 위임/큐 consumer 신규 구현은 #6/#7 후속' 주석 갱신(신규 큐 미구현).",
+    "README.md: worker job API(POST /jobs, GET /jobs/:id) 계약과 QA/Repair(문서 수준) 문서화. autoCorrect 미전송 명시."
+  ],
+  "doneWhen": [
+    "POST /jobs → GET /jobs/:id 폴링으로 queued→running→done 관찰, done에서 qa(overallStatus/layers/visionAnalyses) + repair(문서 수준 plan) 포함.",
+    "전 경로에서 autoCorrect 미전송 · Bridge file-write 0건 · source-code 미수정.",
+    "상태 어휘가 gateway 계약(queued|running|done|failed)과 정렬."
+  ],
+  "verify": [
+    "node --check(또는 tsx/tsc noEmit) jobRoutes.ts·jobStore.ts·server.ts 통과",
+    "job 실행기 단위: 실패 slide 입력 → status done + qa.overallStatus='FAIL' + repair.manualReviewRequired=true + Bridge 호출 0건(계약 테스트 03-b)",
+    "멱등: 동일 jobId 재 POST → 동일 레코드"
+  ]
+}

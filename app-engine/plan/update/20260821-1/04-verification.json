@@ -1,0 +1,27 @@
+{
+  "id": "04-verification",
+  "title": "검증 — 엔진 v4=0 · SoT 문서화 · 기존 엔진 테스트",
+  "dependsOn": ["01-pptx-engine-sot-and-roles", "02-docs-v4-reference-cleanup", "03-downstream-v4-handoff"],
+  "parallelWith": [],
+  "goal": "doneWhen 3종(v4 참조 0건 · 엔진 SoT 문서화 · 기존 엔진 테스트 통과)을 실측으로 확인한다.",
+  "scope": "읽기전용 검증 + validation.md 기록",
+  "files": [
+    ".plan/app-engine/validation.md"
+  ],
+  "implementation": [
+    "v4=0: app/localization.md-engine/에서 ppt-translate-v4|ppt_translate_v4|ppt-translate.*v4 grep → 0건 확인(무관 매치 pdf-translate-v4·package-lock 해시 제외).",
+    "SoT 문서화: 루트 README.md + 두 PPTX README에 SoT/역할 문구 존재 확인.",
+    "기존 엔진 테스트: git diff --name-only로 변경이 문서-only(.md)임을 확인 → 코드 회귀 없음. 가능하면 ppt-translate-v3-oxml pytest(python -m pytest) 시도, 의존성(python-pptx/httpx) 부재 시 사유와 함께 '문서 변경으로 코드 무영향' 기록.",
+    "결과를 validation.md에 항목별 %/PASS로 작성."
+  ],
+  "doneWhen": [
+    "v4 grep 0건, SoT 문구 존재, 변경 파일이 전부 app/localization.md-engine/** 하위 .md.",
+    "테스트 실행 결과 또는 미실행 사유가 validation.md에 기록.",
+    "전 항목 검증 결과 validation.md 작성 완료."
+  ],
+  "verify": [
+    "grep -rn 'ppt-translate-v4\\|ppt_translate_v4' app/localization.md-engine/  # 기대: 0건",
+    "git diff --name-only -- app/localization.md-engine 로 변경 목록이 .md 파일만인지 확인",
+    "python -m pytest engines/ppt-translate-v3-oxml/tests  # 의존성 있으면 실행, 없으면 사유 기록"
+  ]
+}

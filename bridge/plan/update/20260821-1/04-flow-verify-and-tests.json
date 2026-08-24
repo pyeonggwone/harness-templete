@@ -1,0 +1,29 @@
+{
+  "id": "04-flow-verify-and-tests",
+  "title": "흐름 검증 (edge:443 → app-shell → ai·worker·billing) + 기존 테스트",
+  "dependsOn": ["01-edge-appshell-upstream", "02-appshell-build-and-wiring", "03-deploy-real-appshell"],
+  "parallelWith": [],
+  "goal": "443 인바운드가 실 app-shell에 왕복하고, app-shell이 ai·worker·billing을 실 호출함을 검증한다. 기존 검증/빌드가 회귀 없이 통과.",
+  "files": [
+    "bridge/edge/compose.edge.yml",
+    "bridge/app-shell/package.json",
+    "bridge/edge/config/routes.md"
+  ],
+  "implementation": [
+    "정적 검증(코드 변경 없이 항상 가능): docker compose -f bridge/edge/compose.edge.yml config 파싱 성공 + 실 app-shell 포함 확인. bridge/app-shell npm run typecheck && npm run build 통과.",
+    "런타임 왕복(docker 가용 시): --full(옵션 A) 또는 --full --with-core --edge-real 기동 후 curl -sk https://localhost/health → 200(edge 자체).",
+    "/webhooks/lemonsqueezy POST → edge(:443) → 실 app-shell webhook relay → billing-thirdparty(:4110) 도달(응답·relay 헤더 확인). echo mock이면 JSON 에코 → 실/mock 구분.",
+    "app-shell /ready(net-app 내부) → ai/billing configured 확인. 실 번역 1건(/api/translate, net-app) → ai 실 호출(응답 mocked 미표기) · 긴 입력 → worker enqueue/consume 확인.",
+    "기존 테스트: app-shell/edge 전용 테스트 없음 → typecheck/build + routes.md §8 큐 override 재현 + bridge/ai 기존 테스트 무영향(변경 없음) 확인."
+  ],
+  "doneWhen": [
+    "edge:443 → 실 app-shell 왕복 성공(mock 응답 아님), app-shell → ai·worker·billing 실 호출 관찰.",
+    "app-shell typecheck/build exit 0, ai 모듈 기존 테스트 무회귀.",
+    "docker 미가용 환경에서는 정적 검증(config·typecheck·build)까지 통과로 간주하고 런타임 항목은 validation.md에 사유·%로 기록."
+  ],
+  "verify": [
+    "docker compose -f bridge/edge/compose.edge.yml config >NUL  (exit 0)",
+    "cd bridge/app-shell && npm run typecheck && npm run build",
+    "curl -sk https://localhost/health ; curl -sk -X POST https://localhost/webhooks/lemonsqueezy -H \"x-event-name: order_created\" -d {}  (실 app-shell relay, echo 아님)"
+  ]
+}

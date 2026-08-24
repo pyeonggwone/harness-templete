@@ -1,0 +1,30 @@
+{
+  "schema": "vte.plan-task",
+  "id": "03-docs-part-path-parity",
+  "title": "docx `part` 페이지 키 정합 (GAP-A / GAP-C)",
+  "gap": "GAP-A — fromSource.blocksFromSegments(L91) 가 part 미캡처 + pageKeyForBlock(L260)/pageKeyForAsset(L262) 가 part 미참조 → docx(part 키) 세그먼트가 단일 페이지 '1' 로 붕괴. GAP-C — engineArtifacts.pageKeyFromSegment(L1212) 가 part 미참조.",
+  "targets": [
+    "app/uni-json/services/uni-json-converter/src/fromSource.ts",
+    "app/uni-json/services/uni-json-converter/src/engineArtifacts.ts"
+  ],
+  "implementation": [
+    "fromSource.blocksFromSegments: const part = segment.part ?? segment.partIndex; 을 읽어 sourceRef.metadata.part 와 metadata.part 에 저장(slide/page/chapter 와 병기, 기존 필드 유지).",
+    "fromSource.pageKeyForBlock: String(block.metadata?.slide ?? block.metadata?.page ?? block.metadata?.chapter ?? block.metadata?.part ?? '1') 로 part 폴백 추가.",
+    "fromSource.pageKeyForAsset: asset.metadata?.part 폴백 병기(대칭).",
+    "engineArtifacts.pageKeyFromSegment: pageKey(segment.slide ?? segment.page ?? segment.chapter ?? segment.section ?? segment.part ?? segment.partIndex ?? 1) 로 part 추가.",
+    "슬라이드(pptx)·페이지(pdf)·챕터(epub) 기존 키 우선순위는 앞에 유지하여 무회귀."
+  ],
+  "doneWhen": [
+    "docx engine unijson(part 값 3종: 예 1/2/3) 입력 → converter 문서가 part별 3개 페이지 생성.",
+    "pptx(slide) 입력 → 기존과 동일한 슬라이드 페이지 수(무회귀).",
+    "typecheck 통과."
+  ],
+  "verify": [
+    "fromSource.ts 에서 part 캡처/참조 3지점(blocksFromSegments, pageKeyForBlock, pageKeyForAsset) grep 확인.",
+    "engineArtifacts.ts pageKeyFromSegment 에 part 존재 확인.",
+    "06 계약 테스트에서 docx 멀티파트 → 다중 페이지 케이스 통과."
+  ],
+  "outOfScope": [
+    "part 외 신규 페이지 분할 규칙, docx 헤더/푸터/각주 추출."
+  ]
+}

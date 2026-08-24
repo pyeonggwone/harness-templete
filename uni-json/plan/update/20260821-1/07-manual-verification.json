@@ -1,0 +1,25 @@
+{
+  "schema": "vte.plan-task",
+  "id": "07-manual-verification",
+  "title": "서비스 기동/스모크 + 정적 검증",
+  "gap": "doneWhen(서비스 기동) 확인. 실행 환경 의존성 미설치 가능 → 정적 검증 폴백.",
+  "targets": [],
+  "readOnly": true,
+  "implementation": [
+    "converter(4004): npm run typecheck / npm run build / npm test 시도. 성공 시 npm run dev 로 기동 스모크(가능 시).",
+    "viewer(4005)/editor(4006): node --check server.mjs 및 public 스크립트 정적 검증(node --check).",
+    "의존성(node_modules) 미설치 시 npm ci/install 시도, 불가 시 정적 검증(node --check)만 수행하고 사유 기록.",
+    "결과(성공/실패/미실행 + 사유)를 validation.md 에 항목별로 기록. 20분 초과 시 중단 후 % 기록."
+  ],
+  "doneWhen": [
+    "converter typecheck/build/test 결과 확보.",
+    "viewer/editor 정적 검증(node --check) 통과.",
+    "미실행/실패 항목은 validation.md 에 사유·% 명시."
+  ],
+  "verify": [
+    "각 서비스 스크립트 실행 로그 또는 node --check 결과를 validation.md 에 요약."
+  ],
+  "outOfScope": [
+    "실제 파일 업로드 E2E, 컨테이너 배포, docker-compose 기동."
+  ]
+}

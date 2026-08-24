@@ -1,0 +1,25 @@
+{
+  "id": "03-css-theme-presets",
+  "title": "CSS 테마·배경 프리셋 (web-lite)",
+  "dependsOn": [],
+  "parallelWith": ["01-preferences-schema-store", "04-weblite-settings-ui"],
+  "goal": "[data-theme=dark]와 [data-bg=...] 속성만으로 전체 UI 색상이 바뀌는 변수 오버라이드를 추가한다.",
+  "files": [
+    "app/localization.md-platform/apps/web-lite/public/styles/base.css"
+  ],
+  "implementation": [
+    ":root 블록 아래 [data-theme=dark]: --bg/--panel/--text/--muted/--line 오버라이드(accent 계열 유지).",
+    "[data-bg=navy|sepia|slate]: --bg만 오버라이드. dark 조합 시([data-theme=dark][data-bg=sepia|slate]) 별도 다크 배경값 지정(navy는 단일 값으로 양쪽 호환).",
+    "body에 background-color/color .15s ease 트랜지션 추가.",
+    "새 색상 하드코딩 금지 — 컴포넌트 CSS 수정 없이 변수 교체만."
+  ],
+  "doneWhen": [
+    "<html data-theme=dark> 부여 시 전 페이지 다크 렌더링(개발자 도구 확인).",
+    "data-bg 조합 시 배경색만 변경, 테마와 독립 조합 가능.",
+    "기존 라이트 화면 회귀 없음."
+  ],
+  "verify": [
+    "개발자 도구에서 html.dataset 수동 변경 → 시각 확인",
+    "base.css 내 var() 외 하드코딩 색상 신규 추가 없는지 grep"
+  ]
+}

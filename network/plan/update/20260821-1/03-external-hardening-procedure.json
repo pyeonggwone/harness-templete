@@ -1,0 +1,28 @@
+{
+  "id": "03-external-hardening-procedure",
+  "title": "external.md 하드닝 절차 (dev 예외 → 프로덕션 제거)",
+  "dependsOn": ["01-verify-hardened-gate", "02-finalize-hardened-reachability"],
+  "parallelWith": ["04-registry-sot-sync"],
+  "goal": "external.md §1.1 dev 예외표를 하드닝 절차로 공식화한다: 프로덕션 프로파일에서 dev 호스트 포트를 제거하는 단계, verify 게이트, 하드닝 reachability. §4 점검에 하드닝 게이트를 추가.",
+  "files": [
+    "network/external.md"
+  ],
+  "implementation": [
+    "§1.1 유지(예외표는 dev 근거로 남김) + 신규 §1.2 '프로덕션 하드닝 절차' 추가.",
+    "절차 A(모듈 소유자, 크로스레퍼런스): 프로덕션 프로파일에서 표의 dev 컨테이너 ports: 게시를 제거(내부 expose/DNS 로만). edge(443)만 게시 유지. 네트워크 계층은 이 제거를 강제·검증하되 모듈 compose 편집은 소유자 몫임을 명시.",
+    "절차 B(network 계층, 본 작업 소유): verify.ps1 -Hardened 로 '게시 포트=edge:443 단독' 강제. finalize.ps1 -Hardened 로 하드닝 reachability 확인.",
+    "하드닝 후 reachability: Internet —443/TLS→ edge → (제품 UI) localization-md-web:3000 | (api·webhooks) app-shell:4000. 그 외 전부 내부망 전용.",
+    "§4 점검 항목 추가: '프로덕션 하드닝: verify.ps1 -Hardened → edge:443 외 게시 호스트 포트 0 (FAIL=0)'.",
+    "dev 예외표 '하드닝 시' 열 문구를 절차 B 게이트와 일치하게 유지/정정(제거 → edge 경유/내부 전용). 표 아래 '강제·검증: verify.ps1 -Hardened' 한 줄 링크.",
+    "근거 링크 정합: verify.ps1 · finalize.ps1 · registry.md 참조 유지(끊긴 링크 0)."
+  ],
+  "doneWhen": [
+    "external.md 에 프로덕션 하드닝 절차(A: 모듈 ports 제거 위임 · B: network verify/finalize 게이트)가 명시된다.",
+    "§4 점검에 verify.ps1 -Hardened 게이트 항목이 추가된다.",
+    "dev 예외표 ↔ 절차 ↔ verify 스크립트 문구 일치(6개 dev 포트 동일 열거: 3000/3001/3003/4010/5432/8108)."
+  ],
+  "verify": [
+    "문서 내 링크 대상(verify.ps1/finalize.ps1/registry.md) 존재 확인(끊긴 참조 0).",
+    "dev 포트 목록(3000/3001/3003/4010/5432/8108)이 external.md·verify.ps1·registry.md 에서 동일."
+  ]
+}

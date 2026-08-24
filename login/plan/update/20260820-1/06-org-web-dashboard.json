@@ -1,0 +1,29 @@
+{
+  "id": "06-org-web-dashboard",
+  "title": "조직 웹 대시보드 (Next.js web, 표시 중심)",
+  "dependsOn": ["04-entra-org-provisioning", "05-graph-org-sync"],
+  "goal": "연결 조직을 웹에서 읽기전용으로 표시(조직 프로필 + 멤버 목록).",
+  "files": [
+    "app/localization.md-platform/services/account/src/inbound/http/enterprise.mjs",
+    "app/localization.md-platform/apps/web/src/app/org/page.tsx",
+    "app/localization.md-platform/apps/web/src/app/org/members/page.tsx",
+    "app/localization.md-platform/apps/web/src/lib/apiClient.ts"
+  ],
+  "implementation": [
+    "services/account 신규 GET /api/tenants/:id/profile(org_profiles+tenants 요약: 이름/도메인/plan/member count/joined/synced_at). 멤버는 기존 GET /api/tenants/:id/members.",
+    "apps/web/src/app/org/: 조직 개요(프로필 카드) + org/members 읽기전용 테이블(email/name/role/joined). 인증=항목 2 세션(x-session-id), tenantId=/api/account/me.",
+    "상태 표시: provisioning_status·synced_at·연결 배지. 관리(초대/역할)는 버튼 자리만 두고 비활성(다음 단계).",
+    "권한: 멤버 조회는 tenant.user.manage 없이도 소속 멤버는 열람 가능(읽기전용), 관리 액션만 권한 게이트."
+  ],
+  "doneWhen": [
+    "조직 사용자가 web에서 조직 프로필+멤버 목록 확인.",
+    "미연결/동기화중 상태 표시(provisioning_status/synced_at).",
+    "관리 기능(초대/역할)은 노출만/비활성.",
+    "next build/lint 통과."
+  ],
+  "verify": [
+    "GET /api/tenants/:id/profile 응답 스키마 확인",
+    "web 페이지 렌더(프로필 카드 + 멤버 테이블), 세션 없는 경우 401 처리",
+    "npm run build (web) 통과"
+  ]
+}

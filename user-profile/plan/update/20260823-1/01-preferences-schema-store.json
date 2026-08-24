@@ -1,0 +1,28 @@
+{
+  "id": "01-preferences-schema-store",
+  "title": "user_preferences 스키마 + store",
+  "dependsOn": [],
+  "parallelWith": ["03-css-theme-presets"],
+  "goal": "사용자별 화면 설정(theme, bg preset, 확장 jsonb)을 저장하는 테이블과 듀얼 패스 store를 만든다.",
+  "files": [
+    "db/user/migrations/006_user_preferences.sql",
+    "app/localization.md-platform/db/migrations/008_user_preferences.sql",
+    "app/localization.md-platform/services/account/src/application/preferences.mjs",
+    "app/localization.md-platform/services/account/src/server.mjs"
+  ],
+  "implementation": [
+    "canonical 마이그레이션 006: identity.user_preferences(user_id PK→users ON DELETE CASCADE, theme CHECK(light|dark) default light, bg_preset CHECK(default|navy|sepia|slate) default default, prefs_json jsonb, created_at/updated_at + set_updated_at 트리거).",
+    "mirror 복사본 008: 내용 동일, 번호만 다름. 상단에 canonical 경로 주석.",
+    "preferences.mjs: createPreferencesStore({env}) — postgres path getForUser(없으면 null)/upsertForUser(ON CONFLICT DO UPDATE)/deleteForUser, memory path Map 기반 동일 계약, kind 필드. validPreferencesPatch 화이트리스트 검증 헬퍼 export.",
+    "server.mjs: createPreferencesStore({env}) 생성 후 deps.preferencesStore로 registerAccountRoutes에 주입."
+  ],
+  "doneWhen": [
+    "두 migration 파일 존재, SQL 구문 점검 통과.",
+    "store가 DB 미설정 환경(memory)에서 get(null)→upsert→get 왕복 성공.",
+    "부분 패치가 기존 값을 보존하고, 빈 패치는 기본값 행을 보증."
+  ],
+  "verify": [
+    "node --check services/account/src/application/preferences.mjs && node --check services/account/src/server.mjs",
+    "node 임시 스모크: memory store 왕복(실행 후 삭제됨)"
+  ]
+}

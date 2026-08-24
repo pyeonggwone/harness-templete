@@ -1,0 +1,32 @@
+{
+  "id": "03-qa-repair-phase-model",
+  "title": "QA→Repair 단계 모델(job 상태·SSE)",
+  "dependsOn": ["02-gateway-worker-client"],
+  "goal": "\"업로드→job 상태→QA→Repair→다운로드\"가 관측 가능한 단계로 드러나도록 job 상태/이벤트 모델을 확장한다. running 하위 phase(translate→qa→repair)와 QA/Repair 요약을 노출.",
+  "files": [
+    "app/translation-gateway/lib/dispatch.mjs",
+    "app/translation-gateway/server.mjs"
+  ],
+  "referenceReadOnly": [
+    "app/translation-gateway/lib/dispatch.mjs (setStatus/emit/patchJob/classifyAsset)",
+    "app/translation-gateway/server.mjs (GET /jobs/:id/events SSE 프레임)"
+  ],
+  "implementation": [
+    "lib/dispatch.mjs: running 하위 phase(translate→qa→repair) 개념 추가. setStatus/emit 프레임에 phase·단계별 message 포함. 터미널 status 집합(done/failed/unavailable/needs_decrypt)은 불변.",
+    "worker(항목 1)·client(항목 2)가 보고하는 단계 신호를 gateway job phase로 매핑. SSE /jobs/:id/events 프레임에 phase 필드 추가(web-lite 진행표시). 기존 logs/filename 필드 유지.",
+    "QA 단계: validation 결과 요약(pass/fail 슬라이드 수·score)을 로그·job.qaSummary로 patch(write-through). Repair 단계: 적용 보정(폰트 축소/wrap/이동) 요약을 job.repairSummary로 patch.",
+    "viewer/download가 QA 리포트를 asset으로 노출(classifyAsset의 report 규칙과 리포트 파일명 정합).",
+    "non-ppt(pdf/epub) 잡은 phase 없이 기존과 동일 동작(하위호환)."
+  ],
+  "doneWhen": [
+    "단일 PPTX 잡의 GET /jobs/:id·SSE가 translate→qa→repair→done phase를 순서대로 노출",
+    "QA/Repair 요약이 job 메타·리포트에 기록",
+    "non-ppt 잡은 phase 없이 기존과 동일 동작"
+  ],
+  "verify": [
+    "node --check app/translation-gateway/lib/dispatch.mjs",
+    "node --check app/translation-gateway/server.mjs",
+    "mock worker 주입 테스트: SSE 프레임 phase 전이(translate→qa→repair→done) 확인",
+    "dispatch.test.mjs 회귀 없음(기존 상태 전이 유지)"
+  ]
+}

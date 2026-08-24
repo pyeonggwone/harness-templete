@@ -1,0 +1,52 @@
+{
+  "id": "00-index",
+  "title": "ai-organization 10부서 배선 + db-read→report→platform-write 실효 검증 — 전체 기준(globalRules)",
+  "case": "ai-organization",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/ai-organization/master_plan.md",
+  "pipelineIndexItem": "#4 (.plan/_pipeline-index.md) · Wave 2 · 선행 2(db mart)",
+  "decisions": {
+    "wiringAlreadyMet": "compose.ai-org.yml·deploy/container-apps/main.bicep에 10/10 부서가 이미 배선됨(HEAD 커밋, git diff 없음). 본 세션 미충족 갭=실효 실행 증빙+drift parity+read-only 증빙+--full 전체기동 증빙으로 재정의",
+    "noDeptLogicChange": "10부서 agent.mjs는 이미 상이한 고유 로직(클론 아님). PMF-FREEZE에 따라 buildReport 내용 미변경, 실효를 증명만 한다",
+    "fullMeansRunAll": "--full=전체 기동. 신규 런타임 플래그 없이 run-all.mjs에 npm 스크립트 별칭(full/full:once)만 additive로 부여",
+    "stdlibOnly": "검증은 node:test+node:assert만. 새 외부 의존성 0(AGENTS.md 거버넌스)",
+    "scopeAiOrgOnly": "변경 범위=ai-organization/ 한정. db/·main-platform 런타임 로직 미변경(게시판은 이미 10보드 시드됨)"
+  },
+  "globalRules": [
+    "PMF-FREEZE 존중 — 지정 갭(실효 검증·parity·read-only 증빙·--full 기동)만. 신규 제품 기능·신규 부서 금지(근거 ../TODO.md, AGENTS.md 거버넌스)",
+    "부서 격리 유지(AGENTS.md 규칙1) — 검증 하네스는 test-only. 부서 간 공유 런타임 코드를 만들지 않는다",
+    "db 읽기전용 path-jail(규칙2) — packages/core/src/db-read.mjs에 쓰기 함수 미추가, db/ 디렉토리 미변경, mart는 읽기전용 소비만",
+    "게시판 쓰기(규칙3·5) — POST /api/boards/:id/posts + Bearer MAIN_PLATFORM_TOKEN, append-only, 토큰 로그 금지",
+    "advisory-only(규칙4) — 부서는 출처+disclaimer 1장 리포트만. 자동 실행/부수효과 금지",
+    "HITL 경계 — dbSources 경로 변경·시크릿·게시판 정책·새 부서 추가는 사람 승인. 본 세션 해당 없음",
+    "기존 사용자 파일 덮어쓰기 금지 — 구현 전 현재 내용 확인. package.json 편집은 스크립트 키 additive 추가로 한정"
+  ],
+  "currentState": {
+    "compose": "compose.ai-org.yml에 main-platform + 10부서(finance·strategy·technology·experiences·product-commercial·ai-human-resources·cloud-ai·devices·microsoft-ai·legal-compliance) 이미 배선. 각 부서 args.DEPT, MAIN_PLATFORM_URL, DB_MODE=file, ../db:/db:ro, AI_ORG_AGENT_RUN_ON_START=1. git diff HEAD 없음",
+    "bicep": "deploy/container-apps/main.bicep param departments array에 10부서 전부. 부서=아웃바운드 전용 Container App, main-platform=external ingress+Azure Files 영속 단일 인스턴스. dbMode 기본 api",
+    "departments": "10부서 각 고유 agent.mjs. finance(mart+app+admin), technology(app+admin), product-commercial(mart+user), strategy(feed→quarterly, dbSources=[]), 나머지 6부서 고유 dbSources. 클론 아님",
+    "core": "@ai-org/core: db-read(file/api/sql, path-jail, 쓰기함수 없음), report(결정적 조립+hash), platform-write(postPost·getFeed, Bearer), daemon(runCycle·startDaemon, 4h 스케줄, 기동 강제게시), run(ai-org-run, --once)",
+    "runAll": "run-all.mjs: departments/* 동적 스캔→각 부서 cwd로 core/run.mjs spawn, argv 그대로 전달(--once 가능). --full 플래그/스크립트 없음. npm run dev=run-all",
+    "mainPlatform": "seed-boards.mjs가 departments/*→10 부서 보드+all-hands+quarterly 생성(멱등). boards.json 12보드. 작성자 화이트리스트=부서 보드 id. API: /api/boards|/api/feed|/api/archive, POST /api/boards/:id/posts(Bearer), /health",
+    "dbMart": "db/mart는 README만(아직구현금지). mart/*.json 실파일 부재→finance·product-commercial은 null 폴백(특이사항 없음). mart 실데이터는 db 세션 #2 소관, 본 세션 밖"
+  },
+  "executionOrder": ["01", "02", "03", "04"],
+  "items": [
+    "01-wiring-parity.json",
+    "02-department-effectiveness.json",
+    "03-mart-readonly.json",
+    "04-full-run.json"
+  ],
+  "doneWhen": [
+    "--full 기동(npm run full:once = node run-all.mjs --once) 시 10부서 리포트가 main-platform 게시",
+    "db mart read-only 준수(db-read 쓰기함수 없음·읽기 사이클 db 불변·path-jail 탈출 거부)",
+    "departments≡compose≡bicep 10부서 parity 유지(drift 가드 통과)",
+    "10부서 리포트 제목 상이(템플릿 클론 탈피 증명)"
+  ],
+  "risks": [
+    "선행 불일치(mart): db/mart 아직구현금지 — mart 실데이터 없음. 본 세션은 읽기전용 소비·graceful 폴백만 증빙, mart 게이트 해제는 db 세션 HITL 소관",
+    "--full 해석: 신규 플래그 대신 run-all.mjs 전체기동에 npm 스크립트 별칭만 additive. package.json은 기존 키 보존 후 스크립트만 추가",
+    "E2E 스모크 안정성: 서버+10 child process는 Windows/20분 검증창서 불안정 가능 → 결정적 주입 테스트(02)를 1차 증빙, 라이브 스모크는 보조",
+    "부서 격리: 검증 테스트가 10 agent import하나 test-only이며 런타임 공유 코드 미생성(규칙1 유지)"
+  ]
+}

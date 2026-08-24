@@ -1,0 +1,33 @@
+{
+  "id": "04-failure-isolation-separate-result",
+  "title": "실패 격리 · 원본 비손상 · 별도 결과 파일 (+ ops 하드닝)",
+  "dependsOn": ["03-qa-repair-phase-model"],
+  "goal": "어떤 실패에서도 업로드 원본·번역본을 손상시키지 않고 결과를 별도 파일로 남긴다. TODO P2의 임시정리·크기제한·타임아웃·crash recovery를 충족.",
+  "files": [
+    "app/translation-gateway/lib/dispatch.mjs",
+    "app/translation-gateway/lib/workspace.mjs",
+    "app/translation-gateway/worker/lib/runner.mjs"
+  ],
+  "referenceReadOnly": [
+    "app/translation-gateway/lib/dispatch.mjs (ooxmlDegraded 무결성 게이트·notifyComplete)",
+    "app/translation-gateway/lib/config.mjs (MAX_UPLOAD_BYTES·engineTimeoutMs)",
+    "app/translation-gateway/lib/store/ (durable — crash recovery)"
+  ],
+  "implementation": [
+    "비손상 불변식: 업로드 bytes는 input/에 read-only 보관, 모든 산출은 output/ 하위 새 파일. Repair는 번역본(_KR.pptx) 사본에만 적용 → 보정본은 별도명({stem}_KR_repaired.pptx). 원본/번역본 in-place 수정 금지.",
+    "실패 시 별도 결과 파일: QA/Repair 실패 또는 무결성 게이트(ooxmlDegraded) 탈락 시 job=failed로 두되 번역본 유지, output/result-<jobId>.json(사유·미보정 슬라이드·수동검토 목록) 생성. notifyComplete payload에 degraded/manualReview 반영.",
+    "다운로드 선택: /jobs/:id/download는 QA pass 시 보정본, 실패 시 번역본+result 리포트 반환(원본 절대 미제공/미변경). 409/NOT_READY 컨벤션 유지.",
+    "ops 하드닝: scratch 임시 작업물 job 종료 시 자동 삭제(성공/실패 공통, 원본·산출물 제외). MAX_UPLOAD_BYTES·engineTimeoutMs 재사용 + worker 동일 상한. crash recovery=durable store(gateway)+worker job.json 재개."
+  ],
+  "doneWhen": [
+    "강제 실패(무결성 탈락/타임아웃) 주입 시 업로드 원본·번역본 바이트 불변",
+    "output/result-*.json 생성, download가 번역본+리포트 반환",
+    "scratch 임시물 정리 확인"
+  ],
+  "verify": [
+    "node --check app/translation-gateway/lib/dispatch.mjs",
+    "node --check app/translation-gateway/lib/workspace.mjs",
+    "단위 테스트: 실패 주입 후 input 바이트 해시 불변 + output/result-*.json 존재 + download=번역본",
+    "scratch 정리(존재하지 않음) 확인"
+  ]
+}

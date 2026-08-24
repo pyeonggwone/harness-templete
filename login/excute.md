@@ -1,0 +1,13 @@
+- [00-index.json] 전체 기준 확인
+- [02-auth-orchestrator-bff.json] 구현
+- implementation-checklist.md 에서 [02-auth-orchestrator-bff.json] 에 해당하는 항목 구현시 체크표시
+- [01-login-overlay-ui.json] 구현
+- implementation-checklist.md 에서 [01-login-overlay-ui.json] 에 해당하는 항목 구현시 체크표시
+- [03-ms-org-login-consent.json] 구현
+- implementation-checklist.md 에서 [03-ms-org-login-consent.json] 에 해당하는 항목 구현시 체크표시
+- [04-entra-org-provisioning.json] 구현
+- implementation-checklist.md 에서 [04-entra-org-provisioning.json] 에 해당하는 항목 구현시 체크표시
+- [05-graph-org-sync.json] 구현
+- implementation-checklist.md 에서 [05-graph-org-sync.json] 에 해당하는 항목 구현시 체크표시
+- [06-org-web-dashboard.json] 구현
+- implementation-checklist.md 에서 [06-org-web-dashboard.json] 에 해당하는 항목 구현시 체크표시

@@ -1,0 +1,32 @@
+{
+  "id": "04-weblite-settings-ui",
+  "title": "계정 화면 설정 UI + preferencesFlow.js",
+  "dependsOn": ["02-account-api-bff"],
+  "parallelWith": ["03-css-theme-presets"],
+  "goal": "계정 화면에 '화면 설정' 섹션을 추가하고, localStorage 즉시 적용 → 로그인 시 DB 동기화 흐름을 완성한다.",
+  "files": [
+    "app/localization.md-platform/apps/web-lite/public/index.html",
+    "app/localization.md-platform/apps/web-lite/public/scripts/preferencesFlow.js",
+    "app/localization.md-platform/apps/web-lite/public/scripts/api.js",
+    "app/localization.md-platform/apps/web-lite/public/scripts/app.js",
+    "app/localization.md-platform/apps/web-lite/public/styles/components.css"
+  ],
+  "implementation": [
+    "index.html #view-account: '화면 설정' 섹션(#themeToggleButton aria-pressed + input[name=bgPreset] 라디오 4종 + #preferencesMessage). head에 FOUC 방지 인라인 스니펫(localStorage→documentElement.dataset), color-scheme meta light dark, cache-bust(base.css v5, app.js v77).",
+    "신규 preferencesFlow.js: STORAGE_KEY=localization.preferences. applyPreferences(dataset+localStorage 반영), initPreferences(컨트롤 동기+서버 병합), persist(낙관적 적용→PATCH→실패 롤백+메시지). mergeFromServer 규칙: DB 우선, 단 로컬이 non-default이고 DB가 default면 로컬을 push(last-write-wins 단순화).",
+    "api.js: getAccountPreferences/updateAccountPreferences 추가(기존 fetch+ok 검증 패턴).",
+    "app.js: import + bindAccountControls() 직후 initPreferences() 호출.",
+    "components.css: .pref-row/.pref-bg-group/#themeToggleButton.active/.account-hint 스타일(변수만 소비).",
+    "로그아웃 시 DB값·localStorage 모두 유지(다음 로그인 전 즉시 적용용)."
+  ],
+  "doneWhen": [
+    "다크모드 토글·스와치 클릭 즉시 반영, 새로고침 후 유지(localStorage).",
+    "다른 브라우저 로그인 시에도 동일 설정(DB).",
+    "네트워크 차단 시 로컬 적용 유지 + 안내 메시지 표시.",
+    "node --check 전체 scripts 통과."
+  ],
+  "verify": [
+    "node --check public/scripts/{preferencesFlow.js,api.js,app.js}",
+    "브라우저 E2E: 토글→새로고침→시크릿 창 로그인 비교"
+  ]
+}

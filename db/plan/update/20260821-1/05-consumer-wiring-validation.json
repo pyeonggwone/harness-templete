@@ -1,0 +1,28 @@
+{
+  "id": "05-consumer-wiring-validation",
+  "title": "소비자 배선 + 검증",
+  "dependsOn": ["01-mart-container-roles", "02-source-anonymized-export", "03-fdw-aggregate-views", "04-billing-revenue-mart"],
+  "goal": "mart_ro 권한을 계약 뷰에 부여하고, compose 배선(healthy·의존)·소비자(ai-org read-only)·doneWhen(healthy·조회·비노출)을 정적/가능 범위 런타임으로 검증한다.",
+  "files": [
+    "db/mart/migrations/099_grants.sql",
+    "db/mart/README.md"
+  ],
+  "implementation": [
+    "db/mart/migrations/099_grants.sql: mart_ro에 USAGE ON SCHEMA mart,user,app,admin + SELECT(계약 뷰 11개). stg_*(foreign)·mart._billing_import·public엔 grant 금지. ALTER DEFAULT PRIVILEGES 없음(계약 뷰만 명시 grant).",
+    "db/mart/README.md: placeholder(아직구현금지) → 구현 개요(스키마 mart/user/app/admin·계약 뷰·양단 익명화·net-db 단독·refresh·mart_ro 소비 role)로 교체.",
+    "정적 검증: compose에서 mart-db net-db 단독·billing 무참조; export 뷰 PII/PCI 컬럼 부재 grep; migration 정렬; mart_ro grant 범위(계약 뷰만).",
+    "런타임 검증(Docker 가용 시): compose up user/app/admin/mart → mart healthy → mart_ro로 11개 뷰 SELECT(에러 없음, SINGLE 1행) → mart_reader/mart_ro가 원본 raw·PII 컬럼 접근 거부 확인.",
+    "Docker 불가 시 정적 검증 + SQL 문법 검토로 대체하고 validation.md에 런타임 절차·미실행 사유(%)를 기록."
+  ],
+  "doneWhen": [
+    "mart-db healthy(healthcheck 통과).",
+    "계약 뷰 11개 조회 가능(SINGLE 3종 1행).",
+    "원본 PII/PCI 비노출(양단 익명화·net-billing 무교차 정적 확인).",
+    "Docker 미가용 시 런타임 항목은 validation.md에 %와 절차로 기록."
+  ],
+  "verify": [
+    "정적: compose config·grep(PII/PCI 컬럼·net-billing)·migration 정렬·grant 범위",
+    "런타임(가능 시): docker compose up → healthcheck → mart_ro 11뷰 SELECT → raw/PII 거부",
+    "결과를 validation.md에 항목별 %로 작성"
+  ]
+}

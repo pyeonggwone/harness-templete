@@ -1,0 +1,61 @@
+{
+  "id": "00-index",
+  "title": "translation-gateway stub → Windows Pilot worker job API 연결 — 전체 기준(globalRules)",
+  "case": "translation-gateway",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/translation-gateway/master_plan.md",
+  "pipelineIndex": ".plan/_pipeline-index.md#7",
+  "gapSource": "../../TODO.md (P2 통합)",
+  "criticalPath": true,
+  "prerequisites": {
+    "engine": "6 app-engine — PPTX 엔진 SoT=ppt-translate-v3 단일 지정(읽기 고정)",
+    "platform": "5 app-platform — validation-pptx 사용자 job의 source-code autoCorrect 비활성(읽기 고정)"
+  },
+  "decisions": {
+    "runtime": "supervised desktop worker — PowerPoint COM(ppt-translate-v3)은 사용자 로그인 Windows에서만. unattended service/멀티테넌트 SaaS worker 금지(TODO P0)",
+    "scope": "변경은 app/translation-gateway/ 로 한정. worker 신규 코드도 app/translation-gateway/worker/. 엔진·플랫폼 소스 수정 금지",
+    "stubReplacement": "gateway에 worker executor 추가. PILOT_WORKER_URL 미설정 시 기존 spawn/noop 경로 유지(폴백·안전 경로)",
+    "repairBoundary": "Repair=사용자 PPTX 문서 레이아웃 보정만. validation은 항상 autoApply=false(QA+correction-plan 리포트). 소스코드 autoCorrect Bridge 루프 트리거 금지(동결)",
+    "safety": "업로드 원본 비손상(read-only). 보정 산출물=별도 파일. 실패 시 번역본 유지+별도 결과 파일"
+  },
+  "globalRules": [
+    "PMF-FREEZE 존중: 지정 갭(#7) 외 신규 기능 금지. PDF/EPUB/DOCX·로그인·결제·조직 확장은 범위 밖",
+    "변경 범위=app/translation-gateway/ 만. 엔진·플랫폼은 읽기 참조(계약 고정). worker 신규 코드=app/translation-gateway/worker/",
+    "supervised desktop 제약: worker는 localhost 바인드+x-pilot-secret 기본. 무인 서비스/공개 노출 금지",
+    "Repair=문서 보정만. validation 호출은 autoApply=false 고정. Bridge executeBridgeTasks(소스코드 autoCorrect) 절대 트리거 금지",
+    "원본 비손상: 업로드 bytes read-only. 산출물은 output/ 별도 파일. 실패 시에도 번역본 유지+별도 결과 파일. OOXML 무결성 게이트(PK+[Content_Types].xml) 적용",
+    "0-dep 유지: gateway·worker 모두 vanilla node. 기존 컨벤션(json()/cors()/x-user-id) 준수",
+    "기존 사용자 파일 덮어쓰기 금지(구현 전 현재 내용 확인). 시크릿은 비추적 .env/Key Vault",
+    "데이터 정책: 사용자 문서·번역문을 모델 학습에 사용하지 않는다(명문화 — TODO P2)"
+  ],
+  "currentState": {
+    "gatewayJobApi": "server.mjs: POST /translate-job, GET /jobs/:id[/events|/viewer|/download]. x-user-id 소유권 검증. CORS/OPTIONS",
+    "engineRun": "lib/engines.mjs buildCommand mode==='com' → uv run ppt_translate.py run <src> --no-validate-pptx --no-move-done (STUB: 번역만, QA off). spawnExecutor/noopExecutor/createEngineRunner(GATEWAY_RUNNER=noop)",
+    "dispatch": "lib/dispatch.mjs createDispatcher/runAsync/setStatus(queued|running|done|failed|unavailable|needs_decrypt). per-user inflight. notifyComplete→postComplete(PLATFORM_CALLBACK_URL/internal/jobs/:id/complete). OOXML 무결성 게이트 ooxmlDegraded",
+    "infra": "config.mjs, routing.mjs(ppt/pptx→ppt-translate-v3 kind=ppt), store/(postgres|memory), queue/(memory|redis), workspace.mjs, audit.mjs, openability.mjs(needs_decrypt)",
+    "engineSoT": "ppt-translate-v3(COM): CLI run <in.pptx>, --validation-url http://127.0.0.1:4010/validate --validation-threshold --validation-vision. QA=validation-pptx POST, Repair 일부=verify_and_fix. 산출물 {stem}_KR.pptx/segments.json/translated.json/verification.json/validation-pptx-result.json. HTTP 서버 없음. 대체 ppt-translate-v3-oxml(python-pptx): python -m ppt_translate_oxml run, layout_qa/layout_adapt, {stem}_KR.pptx+uni-json-pptx.json",
+    "platformQA": "services/validation-pptx(:4010) POST /validate. ValidateRequest{jobId,originalPptx/translatedPptx,threshold=0.95,analyzeWithVision,autoCorrect,autoApply,...}. runCorrectionLoop/generateBridgeTasks. 읽기 전용(콜백 리스너 없음)",
+    "missing": "Windows Pilot worker(job API) 미존재 → 신규 생성. 플랫폼 /internal/jobs/:id/complete 핸들러 미확인",
+    "testAssets": "test/: dispatch/dispatch-callback/engines/gateway-contract/parallel-dispatch/store/workspace 등. scripts/: e2e-queue.mjs(noop), verify-engine.mjs(실 엔진). npm test=node --test test/*.test.mjs"
+  },
+  "executionOrder": ["01", "02", "03", "04", "06", "05"],
+  "items": [
+    "01-pilot-worker-job-api.json",
+    "02-gateway-worker-client.json",
+    "03-qa-repair-phase-model.json",
+    "04-failure-isolation-separate-result.json",
+    "05-e2e-upload-qa-repair-download.json",
+    "06-config-deploy-docs.json"
+  ],
+  "doneWhen": [
+    "실 PPTX 1건 업로드→QA→Repair→다운로드 E2E 성공(실 COM은 Windows Pilot 호스트 게이트 RUN_PILOT_E2E=1)",
+    "실패 시 업로드 원본·번역본 비손상 + 별도 결과 파일 산출",
+    "PILOT_WORKER_URL 미설정 시 기존 spawn/noop 경로 회귀 없음"
+  ],
+  "risks": [
+    "실 COM E2E는 Windows+PowerPoint(supervised desktop) 필요 — 현 Linux/VM 환경은 mock/noop까지만. 실 E2E는 Pilot 호스트 게이트",
+    "Repair 경계: validation autoApply=true(Bridge 소스코드 자동수정)는 동결 — autoApply=false만 호출",
+    "원본 비손상/기존 경로 회귀: worker 어댑터 추가가 기존 계약·non-ppt 잡을 깨지 않도록 경계 고정",
+    "supervised 제약: 공개 바인드/무인 서비스 금지(TODO P0)"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "03-contract-tests",
+  "title": "계약 테스트(contract tests) — 게이트 + worker job 라이프사이클 잠금",
+  "dependsOn": ["01-disable-source-autocorrect", "02-worker-job-api"],
+  "goal": "doneWhen을 계약 테스트로 잠근다 — 사용자/worker 경로가 source-code autoCorrect를 트리거하지 않음 + job 라이프사이클(업로드→상태→QA→Repair) 검증. 기존 7 시나리오 회귀 없음.",
+  "files": [
+    "app/localization.md-platform/tests/unit/validation-pptx-contract.test.mjs"
+  ],
+  "implementation": [
+    "(a) 게이트 테스트: ALLOW_SOURCE_AUTOCORRECT off에서 runValidation({ autoCorrect:true, 실패 slide 유발 입력 }) → result.correction 미생성(undefined) · mock Bridge 서버 요청 수 0. (mock Bridge automation/extension 서버로 호출 카운트 확인.)",
+    "(b) worker job 테스트: jobStore 실행기(runJob) 또는 jobRoutes로 POST /jobs → GET /jobs/:id가 queued→…→done 전이 · qa.overallStatus 존재 · repair 문서 수준(source-code 파일 미변경, requiresRestart 없음) · 전 과정 Bridge file-write 0건. 멱등(동일 jobId 재 POST=동일 레코드) 확인.",
+    "기존 7 시나리오 보존: 게이트 on이 전제인 correction 경로는 테스트 내 process.env.ALLOW_SOURCE_AUTOCORRECT='true' 세팅 또는 runCorrectionLoop 직접 호출로 회귀 유지(각 테스트 후 env 복원)."
+  ],
+  "doneWhen": [
+    "node --test tests/unit/validation-pptx-contract.test.mjs(또는 워크스페이스 test 러너) 전체 통과.",
+    "신규 (a)(b) 시나리오 green.",
+    "기존 7 시나리오 회귀 없음."
+  ],
+  "verify": [
+    "npm test(또는 node --test) 실행 → 신규 2 + 기존 7 통과",
+    "테스트가 env(ALLOW_SOURCE_AUTOCORRECT)·mock 서버를 테스트별로 격리/복원하는지 확인"
+  ]
+}

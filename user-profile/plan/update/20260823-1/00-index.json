@@ -1,0 +1,42 @@
+{
+  "id": "00-index",
+  "title": "유저 프로필 · 화면 설정 — 전체 기준(globalRules)",
+  "case": "user-profile",
+  "date": "20260823-1",
+  "sourceMasterPlan": ".plan/user-profile/master_plan.md",
+  "decisions": {
+    "backgroundScope": "테마 프리셋(light/dark) + 배경색 프리셋 선택. 이미지 업로드 제외",
+    "storage": "DB 저장이 기본 + localStorage 캐시(로그인 전/오프라인 즉시 적용). 로그인 시 DB와 병합",
+    "uiLocation": "web-lite 계정 화면(#view-account) 확장. 별도 모달 없음",
+    "profileFields": "avatar/locale/timezone 확장은 별도 항목 분리(이번 사이클 제외)",
+    "rowCreation": "지연 생성(upsert) — 회원가입 경로 무변경, 최초 GET/PATCH에서 생성",
+    "apiHome": "account 서비스(:4003). translation-gateway 관여 없음"
+  },
+  "globalRules": [
+    "인증 = 기존 x-session-id 계약: BFF가 서명 쿠키(vte_session)에서 sessionId 읽어 주입, account가 resolveSession() 검증. 원시 userId 신뢰 금지",
+    "영속 = DATABASE_URL 있으면 Postgres(@vte/platform/database/pool), 없으면 in-memory — 듀얼 패스 패턴 준수",
+    "CSS = 기존 :root 변수만 소비. [data-theme]/[data-bg] 속성 오버라이드로 구현, 하드코딩 색상 추가 금지",
+    "스키마 변경은 db/user/migrations(canonical)와 app/localization.md-platform/db/migrations(mirror) 양쪽 반영",
+    "기존 파일은 덮어쓰지 않고 확장(account.mjs 라우트 추가, server.mjs BFF 핸들러 추가)",
+    "enum 집합(theme/bg preset)은 migration CHECK · store 상수 · API 검증 · UI/CSS 4곳에서 일치 유지"
+  ],
+  "currentState": {
+    "authExisting": "회원가입/로그인/로그아웃/프로필·탈퇴 이미 구현: services/account/src/inbound/http/{signup,social,account}.mjs, 세션=createSessionStore(app_session.sessions)",
+    "preferencesGap": "preferences 저장소 전무(identity.users에 display_name/avatar_url/locale/timezone 컬럼은 존재)",
+    "frontend": "web-lite vanilla JS+CSS. CSS 변수 시스템 styles/base.css :root 존재, theme 코드 전무, localStorage 미사용. 계정 뷰 #view-account + accountFlow.js 존재",
+    "migrationNumbers": "canonical 최대 005(004 중복 2건 선례) → 신규 006 / mirror 최대 007 → 신규 008"
+  },
+  "executionOrder": ["01", "02", "03", "04"],
+  "items": [
+    "01-preferences-schema-store.json",
+    "02-account-api-bff.json",
+    "03-css-theme-presets.json",
+    "04-weblite-settings-ui.json"
+  ],
+  "risks": [
+    "PMF-FREEZE(참고): repo TODO.md 기준 신규 제품 기능 — 사용자 지시로 진행(login master_plan 선례와 동일 처리), 범위는 preferences로 한정",
+    "migration 번호 충돌: canonical 004_* 중복 선례 — 작성 시점 최대값 재확인 필요(완료: 006/008 확정)",
+    "FOUC: index.html head 인라인 스니펫 도입 — CSP 정책 확인 필요",
+    "enum(CHECK 제약) 확장 시 migration 재작성 필요"
+  ]
+}

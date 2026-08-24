@@ -1,0 +1,29 @@
+{
+  "id": "05-graph-org-sync",
+  "title": "Graph 조직 프로필·멤버 동기화 (orgSync)",
+  "dependsOn": ["04-entra-org-provisioning"],
+  "goal": "연결된 조직의 프로필·멤버를 Microsoft Graph에서 동기화(대량 작업).",
+  "files": [
+    "app/localization.md-platform/services/account/src/application/graphImport.mjs",
+    "app/localization.md-platform/services/account/src/application/orgSync.mjs",
+    "app/localization.md-platform/services/account/src/application/tenants.mjs",
+    "bridge/worker"
+  ],
+  "implementation": [
+    "graphImport.mjs 확장: fetchOrganizationProfile(token) = GET /organization(id, displayName, verifiedDomains).",
+    "신규 orgSync.mjs: acquireGraphToken(해당 entra_tenant_id, client credentials, 앱 권한 Organization.Read.All·User.Read.All) → org_profiles 갱신(company_name/primary_domain/synced_at) → importDirectory(기존, 페이지네이션)로 멤버 업서트 + entra_enrollments.",
+    "실행 모델: worker 큐(대량·재시도) 또는 최초 연결 후 온디맨드 1회 + 주기 재동기. provisioning_status='active' 마감.",
+    "앱 권한/동의는 항목 3 admin consent와 연동(앱 등록에 application permission 추가)."
+  ],
+  "doneWhen": [
+    "조직 이름/도메인/멤버가 DB에 반영, synced_at 기록.",
+    ">100 멤버 페이지네이션(@odata.nextLink) 동작.",
+    "실패 항목 리포트, 재시도 가능.",
+    "provisioning_status='active'로 마감."
+  ],
+  "verify": [
+    "mock Graph 응답(/organization, /users 2페이지)로 orgSync 단위 테스트",
+    "org_profiles.synced_at 갱신 확인",
+    "membership/entra_enrollments 업서트 확인"
+  ]
+}

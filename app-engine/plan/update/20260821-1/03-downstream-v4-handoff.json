@@ -1,0 +1,27 @@
+{
+  "id": "03-downstream-v4-handoff",
+  "title": "엔진 범위 밖 v4 참조 코디네이션 핸드오프",
+  "dependsOn": ["01-pptx-engine-sot-and-roles"],
+  "parallelWith": [],
+  "goal": "변경 범위(engine-only)를 벗어나는 v4 참조를 편집하지 않고 목록화하여 후속 세션(#5 app-platform, #8 uni-json)이 본 SoT 결정을 소비해 정리하도록 한다. ../../TODO.md P0 '누락/유령 참조 목록화 + migration 범위 확정'에 대응.",
+  "scope": "plan 산출물 기록만 — 엔진/타 도메인 파일 미편집",
+  "files": [
+    ".plan/app-engine/master_plan.md",
+    ".plan/app-engine/validation.md"
+  ],
+  "implementation": [
+    "핸드오프 목록을 master_plan.md(§0 현재 상태)와 validation.md에 기록한다. 엔진 파일은 편집하지 않는다.",
+    "app-platform(#5, 선행=6): .diagram/deployment-by-os.md; services/validation-pptx/src/correction.ts, targetResolver.ts; tests/unit/cases/format-apply.cases.json, converter-apply-contract.test.mjs, translation-contract.test.mjs.",
+    "uni-json(#8): services/uni-json-converter/src/applyCli.ts, engineArtifacts.ts.",
+    "각 항목 정리 방향: ppt-translate-v4 제거, ppt-translate-v3 단일 SoT로 수렴(Set/조건식/엔진 경로 문자열에서 v4 제거).",
+    "../../TODO.md P0 체크박스(SoT 지정·v4 migration 범위 확정)는 참조만 — 본 세션에서 파일 편집하지 않음(범위 밖)."
+  ],
+  "doneWhen": [
+    "엔진 범위 밖 v4 참조 파일 목록과 정리 방향이 plan 산출물에 기록.",
+    "엔진 디렉터리 내 파일은 미편집(git diff에 app-platform/uni-json/TODO.md 없음)."
+  ],
+  "verify": [
+    "git status --porcelain 로 app/localization.md-platform·app/uni-json·TODO.md 변경 없음 확인",
+    "validation.md에 8개 다운스트림 파일 핸드오프 목록 존재 확인"
+  ]
+}

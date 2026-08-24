@@ -1,0 +1,9 @@
+- [00-index.json] 전체 기준 확인
+- [01-verify-hardened-gate.json] 구현
+- implementation-checklist.md 에서 [01-verify-hardened-gate.json] 에 해당하는 항목 구현시 체크표시
+- [02-finalize-hardened-reachability.json] 구현
+- implementation-checklist.md 에서 [02-finalize-hardened-reachability.json] 에 해당하는 항목 구현시 체크표시
+- [03-external-hardening-procedure.json] 구현
+- implementation-checklist.md 에서 [03-external-hardening-procedure.json] 에 해당하는 항목 구현시 체크표시
+- [04-registry-sot-sync.json] 구현
+- implementation-checklist.md 에서 [04-registry-sot-sync.json] 에 해당하는 항목 구현시 체크표시

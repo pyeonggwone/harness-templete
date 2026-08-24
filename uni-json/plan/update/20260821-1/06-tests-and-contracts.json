@@ -1,0 +1,29 @@
+{
+  "schema": "vte.plan-task",
+  "id": "06-tests-and-contracts",
+  "title": "engine unijson → converter 계약 테스트 + typecheck/build",
+  "gap": "app/uni-json 에 테스트 러너 부재. doneWhen(테스트 통과) 충족을 위해 신규 의존성 0(Node 내장 러너)로 계약 테스트 추가.",
+  "targets": [
+    "app/uni-json/services/uni-json-converter/test/engine-unijson-contract.test.mjs (신규)",
+    "app/uni-json/services/uni-json-converter/package.json"
+  ],
+  "implementation": [
+    "services/uni-json-converter/test/engine-unijson-contract.test.mjs 생성. tsx 로더로 src TS 를 직접 import(신규 런타임 의존성 없음).",
+    "케이스: (1) pptx engine unijson(slide/shape/sourceText/targetText) → toUniJson({sourceFormat:'json'|'uni-json'}) → pages 다중(slide별), block.sourceText/targetText 매핑. (2) docx engine unijson(part/path/sourceText/targetText) → part별 다중 페이지. (3) sourceText-only 세그먼트 → sourceText 보존(02 검증). (4) text 패치 → targetText 반영 + metadata 보존(05 검증).",
+    "package.json 에 test 스크립트 추가: node --import tsx --test test/*.test.mjs (tsx 는 기존 devDep).",
+    "tsconfig include/exclude 확인: test/ 가 tsc build 산출(dist)에 포함되지 않도록(오염 방지).",
+    "테스트는 네트워크/파일시스템 부작용 없이 순수 함수 계약만 검증."
+  ],
+  "doneWhen": [
+    "npm run typecheck 통과.",
+    "npm run build 통과(테스트 파일이 build 오염 없음).",
+    "npm test 통과(4 케이스). 의존성 미설치 시 validation 에 사유·% 기록."
+  ],
+  "verify": [
+    "test 스크립트 존재 + 테스트 4케이스 grep 확인.",
+    "tsconfig exclude 에 test 반영 확인."
+  ],
+  "outOfScope": [
+    "vitest/jest 등 신규 테스트 프레임워크 도입, viewer/editor E2E, 시각 회귀 테스트."
+  ]
+}

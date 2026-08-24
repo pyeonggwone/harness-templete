@@ -1,0 +1,66 @@
+{
+  "id": "00-index",
+  "title": "db mart 구현 — 전체 기준(globalRules)",
+  "case": "db",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/db/master_plan.md",
+  "gap": "mart 스키마 placeholder 미구현 → user·app·admin·billing 원본에서 익명·집계 뷰 파생(ai-organization read-only 대상). compose.db.yml에 mart 배선(net-db).",
+  "doneWhen": [
+    "기동 시 mart 컨테이너 healthy",
+    "집계 뷰 조회 가능",
+    "원본 PII/PCI 비노출(익명화 확인)"
+  ],
+  "decisions": {
+    "netHoming": "mart-db는 net-db 단독 홈. net-billing 무교차(db/plan.md §7 불변식 보존).",
+    "consumerContract": "ai-organization packages/core/src/db-read.mjs (DB_MODE=sql). mart_ro로 SELECT * FROM \"schema\".\"table\". domain/name.json → \"domain\".\"name\"(kebab→snake).",
+    "bothEndsAnonymization": "원본 DB는 mart_export 큐레이션 스키마(PII/PCI 제외)만 mart_reader에 노출. mart는 그 위 집계만 소유.",
+    "billingBypass": "매출은 mart 집계로만 노출, 부서는 billing 직접 접근 없음. mart는 billing FDW 안 함. billing은 PCI-safe mart_export.v_revenue_monthly만 준비. PoC는 mart.revenue_monthly 계약형(비어있음).",
+    "poc": "먼저 동작(healthy·조회·비노출). 소스 없는 계약 뷰(app.infra_cost, app.deploys)는 seed/프록시 계약형."
+  },
+  "globalRules": [
+    "PMF-FREEZE 존중 — 지정 갭(mart) 외 신규 기능 금지.",
+    "양단 익명화 필수 — 원본은 mart_export(PII/PCI 제외)만 노출, mart는 그 위 집계만. email·display_name·avatar·token/hash·ip/ua·customer_id·psp_reference 절대 비노출.",
+    "PCI 격리 보존 — mart-db는 net-db 단독. net-billing 무교차. billing raw는 net-billing 밖으로 안 나감.",
+    "소비 계약 준수 — 뷰 이름/스키마/SINGLE 규약은 db-read.mjs·admin ai_agent_data_sources 시드와 1:1.",
+    "읽기 전용 소비자 — ai-organization은 mart_ro(SELECT only). mart에 쓰지 못한다.",
+    "기존 사용자 파일 덮어쓰기 금지 — compose.db.yml·소스 migrations는 additive로만. 구현 전 현재 내용 확인.",
+    "시크릿 비노출 — dev 비밀번호 컨벤션 유지, 운영은 secret 주입."
+  ],
+  "consumerContract": {
+    "mode": "sql (mart_ro, SELECT * FROM \"schema\".\"table\")",
+    "single": ["mart/subscriptions-summary", "app/infra-cost", "admin/capital-runway"],
+    "views": {
+      "mart.revenue_monthly": "배열 — billing 월별 매출(PoC 계약형 비어있음)",
+      "mart.subscriptions_summary": "1행 — user tenants 플랜/상태/종류 분포·trial",
+      "user.usage_summary": "배열 — app jobs·documents 일자/상태 집계(익명)",
+      "user.voc_summary": "배열 — app support_tickets·content_reviews 집계(익명)",
+      "app.infra_cost": "1행 — 소스 없음, seed/프록시(문서화 갭)",
+      "app.incidents": "배열 — app incidents 심각도/상태 집계",
+      "app.deploys": "배열 — 소스 없음, seed/빈 계약형(문서화 갭)",
+      "admin.budgets": "배열 — admin budgets(비PII 거버넌스)",
+      "admin.capital_runway": "1행 — admin capital_runway 최신",
+      "admin.compliance_changelog": "배열 — admin compliance_changelog",
+      "admin.agents_registry": "배열 — admin agents_registry/ai_agents"
+    }
+  },
+  "currentState": {
+    "mart": "db/mart/ = README.md(\"분석DB / 아직구현금지\")뿐. Dockerfile·migrations 없음 → placeholder.",
+    "compose": "db/compose.db.yml = user/app/admin(net-db) + billing(net-billing :5433) 4개. mart 서비스 없음. net-db·net-billing external:true.",
+    "sources": "user(identity/tenant PII), app(localization_md 운영), admin(거버넌스 비PII), billing(PCI net-billing).",
+    "consumer": "ai-organization finance·product-commercial이 mart/revenue-monthly·mart/subscriptions-summary 요구. 현재 mart 미구현 → 폴백만 동작."
+  },
+  "executionOrder": ["01", "02", "03", "04", "05"],
+  "items": [
+    "01-mart-container-roles.json",
+    "02-source-anonymized-export.json",
+    "03-fdw-aggregate-views.json",
+    "04-billing-revenue-mart.json",
+    "05-consumer-wiring-validation.json"
+  ],
+  "risks": [
+    "PCI 격리 vs 매출 적재: 무교차 보존 위해 PoC revenue_monthly는 계약형(비어있음). 실적재는 net-billing 안 export → 무교차 일방 적재(후속).",
+    "소스 없는 계약 뷰(app.infra_cost·app.deploys): 원본 테이블 부재 → seed/프록시. 실데이터는 후속.",
+    "FDW 접속: mart↔user/app/admin는 net-db 안에서만. user mapping은 mart_reader(최소 권한).",
+    "덮어쓰기 주의: compose·소스 migrations는 additive. mart/README.md만 교체(placeholder 해제 = 갭 목적)."
+  ]
+}

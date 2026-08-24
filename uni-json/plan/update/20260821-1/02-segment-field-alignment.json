@@ -1,0 +1,26 @@
+{
+  "schema": "vte.plan-task",
+  "id": "02-segment-field-alignment",
+  "title": "engineArtifacts sourceTextFromSegment 에 sourceText 수용 (GAP-B)",
+  "gap": "GAP-B — engineArtifacts.ts sourceTextFromSegment(L1214) 가 sourceText 키 미수용(비대칭: targetTextFromSegment 는 targetText 수용). engine unijson 스타일 세그먼트가 경로 B(readArtifact→buildDocument)로 흐르면 source 텍스트 유실.",
+  "targets": [
+    "app/uni-json/services/uni-json-converter/src/engineArtifacts.ts"
+  ],
+  "implementation": [
+    "sourceTextFromSegment 의 폴백 체인에 sourceText·source_text 를 추가한다: String(segment.source ?? segment.raw_text ?? segment.text ?? segment.sourceText ?? segment.source_text ?? '').",
+    "기존 우선순위(source→raw_text→text) 는 유지하여 무회귀. sourceText/source_text 는 뒤쪽 폴백으로만 추가.",
+    "targetTextFromSegment 와의 키 대칭 확인(이미 targetText 수용)."
+  ],
+  "doneWhen": [
+    "{sourceText:'A'} 세그먼트 → block.sourceText='A'.",
+    "{source:'A'} / {text:'A'} 세그먼트 → 기존과 동일하게 'A' (무회귀).",
+    "typecheck 통과."
+  ],
+  "verify": [
+    "engineArtifacts.ts 의 sourceTextFromSegment 정의 라인에서 sourceText 폴백 존재 확인(grep).",
+    "06 계약 테스트에서 sourceText-only 세그먼트 케이스 통과."
+  ],
+  "outOfScope": [
+    "리더 함수 시그니처 변경/리팩터링, 신규 정규화 유틸 추가."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "02-department-effectiveness",
+  "title": "10부서 db-read→report→platform-write 실효(클론 탈피) 검증",
+  "dependsOn": [],
+  "parallelWith": ["01-wiring-parity", "03-mart-readonly"],
+  "goal": "10부서 각각이 선언한 dbSources를 읽고→서로 구별되는 리포트를 조립→올바른 보드에 게시하는 전 체인을 결정적으로 증명한다. 템플릿 클론이 아니라 부서별로 실제 다른 산출을 낸다는 것을 보인다.",
+  "files": [
+    "ai-organization/test/department-effectiveness.test.mjs",
+    "ai-organization/departments/*/agent.mjs (읽기 전용 — import만)",
+    "ai-organization/packages/core/src/daemon.mjs (runCycle 사용)"
+  ],
+  "implementation": [
+    "신규 test/department-effectiveness.test.mjs(node:test) — @ai-org/core runCycle을 의존성 주입으로 구동.",
+    "각 departments/<id>/agent.mjs 동적 import.",
+    "deps.dbRead={ readMany(paths) }=부서 dbSources 키에 맞춘 픽스처 반환(finance엔 mart/app/admin, technology엔 incidents/deploys 등). 없는 키는 null.",
+    "deps.platform={ postPost(capture), getFeed() }=게시 호출 캡처(디스크·네트워크 0). strategy용 getFeed는 타 부서 글 있는 합성 feed 반환.",
+    "deps.state={}, deps.force=true로 hash 스킵 없이 1회 게시 강제.",
+    "assert: 각 부서가 자기 board로 1건 게시(strategy→quarterly, shareBoard 있으면 all-hands 추가).",
+    "assert: 게시 제목 집합 크기=10(전부 상이 → 클론 아님).",
+    "assert: 부서 고유 신호 포함(finance=MRR/런웨이·db/mart citation, technology=인시던트/배포, strategy=feed 종합·main-platform /api/feed citation).",
+    "assert: payload 계약(board/author/title/body) 준수, author=부서 id.",
+    "부서 로직은 읽기만·수정 금지(PMF-FREEZE)."
+  ],
+  "doneWhen": [
+    "node --test test/department-effectiveness.test.mjs 통과.",
+    "10부서가 각자 보드로 게시(정확히 10 게시 대상 보드 커버).",
+    "제목 10종 상이·부서별 고유 citation/지표 확인 → db-read→report→platform-write 실효·클론 탈피 증명."
+  ],
+  "verify": [
+    "cd ai-organization && node --test test/department-effectiveness.test.mjs"
+  ]
+}

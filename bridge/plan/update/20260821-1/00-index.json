@@ -1,0 +1,46 @@
+{
+  "id": "00-index",
+  "title": "bridge 진입 배선(edge:443 → 실 app-shell) — 전체 기준(globalRules)",
+  "case": "bridge",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/bridge/master_plan.md",
+  "seedGap": "edge가 배포서 mock app-shell(bridge-edge-mock-appshell)로 뜬다 → 실 bridge/app-shell 배선(edge:443 → routes/orchestration → ai·worker·billing). Wave 1, 선행 없음.",
+  "decisions": {
+    "noNewFeatures": "PMF-FREEZE. edge 라우팅표(routes.md)·app-shell API 계약·헤더 규약 불변. mock→실 배선만 보수",
+    "roundTripPath": "443 왕복 = 기존 /webhooks/* 릴레이 + /health 재사용. 제품 API는 net-app ports로만 도달(E5) → edge 신규 라우트 금지",
+    "sot": "실 app-shell 정의 SoT = bridge/app-shell/compose.app-shell.yml. edge는 docker compose include로 참조(중복 금지). compose >=2.20 확인됨",
+    "mockOptional": "echo mock은 독립 검증(plan §5·routes.md §8)용으로 유지하되 app-shell-mock으로 개명 + profiles:[mock]로 강등",
+    "deployDefault": "--full이 mock 없이 실 app-shell로 뜨도록 배선. .deploy/start.sh 토글은 명시된 크로스레퍼런스 — 변경 전 확인"
+  },
+  "globalRules": [
+    "PMF-FREEZE 존중 — 지정 갭(mock→실 app-shell 배선) 외 신규 기능 금지. 라우팅·API·헤더 계약 변경 금지",
+    "계약 불변 — edge/config/routes.md, app-shell contracts/, 검증 컨텍스트 헤더 규약(X-Edge-Verified·X-Auth-*·X-Trace-Id) 그대로",
+    "실 호출=폴백 아님 — AI_URL·BILLING_URL·BILLING_THIRDPARTY_URL·REDIS_URL 실 서비스 설정 + 해당 서비스 기동 시에만 성립(미설정 시 app-shell이 조용히 mock 폴백)",
+    "보안 — 시크릿은 비추적 .env/Key Vault. edge 신뢰헤더 strip/주입 규약 불변. 단일 인바운드(:443) 불변(app-shell/ai/worker는 expose만)",
+    "변경 범위 — bridge/edge/·bridge/app-shell/ 한정. .deploy/start.sh·.deploy/check*는 명시된 크로스레퍼런스, 변경 전 확인",
+    "기존 사용자 파일 덮어쓰기 금지 — 구현 전 현재 내용 확인"
+  ],
+  "currentState": {
+    "edgeCompose": "bridge/edge/compose.edge.yml: edge(caddy:2-alpine, ports 443:443, net-edge/app/obs) + edge-auth(node:20-alpine forward_auth) + app-shell 서비스가 곧 mock(image mendhak/http-https-echo:31, container bridge-edge-mock-appshell, profiles:[mock], HTTP_PORT 4000, net-edge). APP_SHELL_UPSTREAM 기본 http://app-shell:4000",
+    "edgeCaddyfile": "/webhooks/* → APP_SHELL_UPSTREAM; /api/auth·/api/tenants → account:4003; / → /sign-in 302; catch-all → web-lite:3000. app-shell 유일 경로 = /webhooks/*",
+    "realAppShell": "bridge/app-shell: Fastify :4000. compose.app-shell.yml(build node:22-alpine, container app-shell, expose 4000, net-edge/app/data/obs, healthcheck /health). routes translate/jobs/billing, orchestration(동기 ai.chat / 3홉·2000자 초과 worker enqueue), clients ai(AI_URL,mock폴백)·billing(BILLING_URL,mock폴백)·queue(in-memory PoC). .env.example에 실 URL. scripts dev/build/typecheck. 테스트 없음",
+    "deployStart": ".deploy/start.sh: --full=FULL=1(WITH_CORE=0·EDGE_REAL=0). up_edge()=EDGE_REAL 시 실, 아니면 --profile mock. app-shell/ai/worker는 WITH_CORE 시에만. ensure_env bridge/app-shell,ai,worker도 WITH_CORE|EDGE_REAL 시에만. --full 하 bridge-postgres/redis·billing/billing-thirdparty는 기동",
+    "checkResult": ".deploy/check-result.txt(무플래그): Phase 30에 bridge-edge + bridge-edge-auth + bridge-edge-mock-appshell(=갭 근거). 실 app-shell/ai/worker 미기동",
+    "worker": "bridge/worker/compose.worker.yml: BullMQ 소비자, 인바운드 포트 없음, bridge-redis 브로커 소비. --with-core 시에만"
+  },
+  "executionOrder": ["01", "02", "03", "04"],
+  "items": [
+    "01-edge-appshell-upstream.json",
+    "02-appshell-build-and-wiring.json",
+    "03-deploy-real-appshell.json",
+    "04-flow-verify-and-tests.json"
+  ],
+  "risks": [
+    "범위 경계: --full 기본 전환은 .deploy/start.sh(도메인 밖). §1 edge include로 bridge 내 실 app-shell 배선을 완결하고, .deploy 토글·check 갱신은 크로스레퍼런스로 분리·확인. 확인 불가 시 03은 옵션 B(무변경)로 축소",
+    "compose include 호환: docker-compose-v2 >=2.20 필요. 미만이면 include 대신 start.sh가 두 compose를 함께 -f로 기동(옵션 A)만 유효. 기동 전 docker compose version 확인",
+    "mock 독립 검증 회귀: app-shell-mock 개명 시 routes.md §8·plan.md §5·.env.example의 mock 절차를 APP_SHELL_UPSTREAM=http://app-shell-mock:4000 override로 갱신",
+    "실 호출 완결 조건: ai/billing 클라이언트가 미설정·도달불가 시 조용히 mock 폴백 → (a)서비스 기동 + (b)app-shell .env 프로비저닝 모두 충족돼야 실 호출. 검증에서 mocked 부재로 확인",
+    "docker 미가용: 로컬 dev Docker Desktop 미기동 이력 → 런타임 왕복 불가 시 정적 검증(config/typecheck/build)으로 대체하고 validation.md에 진행률·사유 기록",
+    "PMF-FREEZE: edge 신규 라우트·app-shell API 확장·queue redis 실구현(seam)은 범위 밖"
+  ]
+}

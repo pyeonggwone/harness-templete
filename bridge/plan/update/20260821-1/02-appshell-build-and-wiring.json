@@ -1,0 +1,29 @@
+{
+  "id": "02-appshell-build-and-wiring",
+  "title": "실 app-shell 기동 준비 + ai·worker·billing env 배선",
+  "dependsOn": [],
+  "parallelWith": ["01-edge-appshell-upstream"],
+  "goal": "실 app-shell이 빌드·기동되고, ai·worker·billing을 mock 폴백이 아닌 실 서비스로 호출하도록 env·의존을 배선한다.",
+  "files": [
+    "bridge/app-shell/.env.example",
+    "bridge/app-shell/compose.app-shell.yml",
+    "bridge/app-shell/plan.md",
+    "bridge/app-shell/package.json",
+    "bridge/app-shell/Dockerfile"
+  ],
+  "implementation": [
+    "빌드/기동 검증: bridge/app-shell에서 npm install → npm run typecheck → npm run build 통과 확인. Dockerfile CMD=npm run dev(tsx). 컨테이너 healthcheck(/health)·/ready 응답 확인.",
+    ".env.example 정합 확인(변경 최소): AI_URL=http://ai:4200·BILLING_URL=http://billing:4100·BILLING_THIRDPARTY_URL=http://billing-thirdparty:4110·REDIS_URL=redis://bridge-redis:6379·DATABASE_URL=…bridge-postgres:5432… 이 실 compose 서비스명/포트와 일치하는지 대조. 불일치만 수정(신규 키 금지).",
+    "compose.app-shell.yml의 env_file: .env(required:false) + environment(PORT/OTEL) 확인. 실 호출 성립 위해 app-shell .env 프로비저닝 필요(start.sh ensure_env와 연동, 03 참조).",
+    "app-shell이 net-data(bridge-redis/postgres)·net-app(ai/billing) 가입 확인(이미 4망). worker는 동일 broker(bridge-redis) 소비 — app-shell enqueue(현 in-memory PoC seam)와의 관계를 plan.md §7·주석으로 명확화(신규 코드 금지, 문서 정합만)."
+  ],
+  "doneWhen": [
+    "npm run typecheck · npm run build (app-shell) exit 0.",
+    "실 app-shell 기동 후 /ready가 ai: configured·billing: configured(env 설정 시) 보고.",
+    ".env.example 업스트림 좌표가 실 compose 서비스명/포트와 100% 일치."
+  ],
+  "verify": [
+    "cd bridge/app-shell && npm install && npm run typecheck && npm run build",
+    "node -e \"require('http')\"  후 컨테이너 기동 시 curl http://app-shell:4000/ready (net-app 내부) → ai/billing configured"
+  ]
+}

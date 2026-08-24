@@ -1,0 +1,31 @@
+{
+  "id": "04-full-run",
+  "title": "--full 전체 기동 → 10부서 리포트 게시 증빙",
+  "dependsOn": ["02-department-effectiveness"],
+  "parallelWith": [],
+  "goal": "--full(전체 조직 기동)로 10부서가 main-platform에 리포트를 게시함을 증빙한다. 신규 런타임 플래그 없이 기존 run-all.mjs 전체기동에 어휘·게시 증빙을 붙인다.",
+  "files": [
+    "ai-organization/package.json (scripts additive)",
+    "ai-organization/test/full-run.e2e.mjs",
+    "ai-organization/README.md (선택, additive 1줄)"
+  ],
+  "implementation": [
+    "package.json scripts에 additive 추가(기존 키 보존, 덮어쓰기 아님): 'full':'node run-all.mjs', 'full:once':'node run-all.mjs --once'. 편집 전 현재 내용 확인.",
+    "신규 test/full-run.e2e.mjs(라이브 스모크, npm test 자동발견 제외 위해 *.e2e.mjs 네이밍).",
+    "임시 MAIN_PLATFORM_DATA_DIR에 seed-boards.mjs로 12보드 시드→main-platform 서버 임시 PORT 기동(/health 대기).",
+    "픽스처 db/(mart 포함)+MAIN_PLATFORM_URL=임시 서버로 node run-all.mjs --once 실행.",
+    "GET /api/feed가 10부서 author 전부 포함하는지 확인(feed 순서상 strategy 종합 위해 1회 재실행 허용).",
+    "종료: 서버·자식 프로세스·임시 디렉토리 정리.",
+    "README '전체 기동' 사용법에 npm run full / full:once 한 줄 추가(문서화, 런타임 불변)."
+  ],
+  "doneWhen": [
+    "npm run full:once 실행 시 10부서가 각자 보드로 게시.",
+    "main-platform /api/feed에 10 author.",
+    "db는 읽기전용 유지(항목 3).",
+    "E2E 스모크가 환경 제약 시 항목 2 결정적 증빙으로 대체 가능 — validation.md에 사유 기록."
+  ],
+  "verify": [
+    "cd ai-organization && npm run full:once",
+    "cd ai-organization && node --test test/full-run.e2e.mjs (선택, 환경 허용 시)"
+  ]
+}

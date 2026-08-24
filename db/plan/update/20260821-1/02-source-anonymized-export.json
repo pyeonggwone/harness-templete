@@ -1,0 +1,31 @@
+{
+  "id": "02-source-anonymized-export",
+  "title": "소스 익명화 export 계층 (user·app·admin·billing)",
+  "dependsOn": [],
+  "parallelWith": ["01-mart-container-roles"],
+  "goal": "각 원본 DB에 mart_reader(read-only) 역할 + mart_export 큐레이션 스키마(익명·집계 전용, PII/PCI 컬럼 없음)를 additive migration으로 추가한다. mart는 이 계층만 읽는다.",
+  "files": [
+    "db/user/migrations/005_mart_export.sql",
+    "db/app/migrations/005_mart_export.sql",
+    "db/admin/migrations/005_mart_export.sql",
+    "db/billing/migrations/006_mart_export.sql"
+  ],
+  "implementation": [
+    "db/user/migrations/005_mart_export.sql: mart_reader 역할; mart_export 스키마; 뷰 tenants_plan_dist(plan_code·status·tenant_kind·country_code·trial 여부 count, 식별자/소유자 제외), signups_daily(date_trunc('day',created_at)·signup_source·status count), active_users_daily(last_login_at 일자 활성 count). email/name/hash 제외. mart_reader에 USAGE+SELECT ON ALL TABLES IN SCHEMA mart_export만 grant.",
+    "db/app/migrations/005_mart_export.sql: mart_reader + mart_export; 뷰 jobs_daily(일자·status·job_type count), documents_daily(일자·status count), incidents_summary(severity·status count), voc_tickets(support_tickets category·severity·status count), content_reviews_summary(policy_action·review_status count). tenant_id/user_id/제목/본문 제외.",
+    "db/admin/migrations/005_mart_export.sql: mart_reader + mart_export; 거버넌스(비PII)를 큐레이션 뷰로 노출 — capital_runway, budgets, compliance_changelog, agents_registry(agents_registry + ai_agents 상태). grant SELECT.",
+    "db/billing/migrations/006_mart_export.sql(PCI): mart_reader + mart_export.v_revenue_monthly(payments: date_trunc('month',created_at)·currency·status별 sum(captured_amount)·count(*) — customer_id·psp_reference·description·metadata 제외). grant SELECT. billing은 net-billing 단독 유지 — mart는 이 뷰를 네트워크로 당기지 않음(후속 export 대상).",
+    "각 migration은 CREATE ROLE ... IF NOT EXISTS 가드(DO block), CREATE SCHEMA/VIEW IF NOT EXISTS로 멱등."
+  ],
+  "doneWhen": [
+    "각 원본에 mart_reader + mart_export 뷰가 additive로 존재.",
+    "mart_reader는 mart_export 외 스키마에 grant 없음(최소 권한).",
+    "export 뷰 컬럼에 PII/PCI(email·name·hash·ip·ua·customer_id·psp_reference) 없음(정적 확인).",
+    "마이그레이션 파일명 정렬: user/app/admin는 099_grants 앞, billing은 005_refunds 뒤."
+  ],
+  "verify": [
+    "grep으로 mart_export 뷰 정의에 email/name/customer_id/psp_reference/hash 부재 확인",
+    "docker-entrypoint-initdb.d 정렬(005_mart_export < 099_grants) 확인",
+    "SQL 문법 검토(psql -f 또는 정적)"
+  ]
+}

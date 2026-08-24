@@ -1,0 +1,25 @@
+{
+  "id": "02-finalize-hardened-reachability",
+  "title": "finalize.ps1 하드닝 reachability (-Hardened)",
+  "dependsOn": ["01-verify-hardened-gate"],
+  "parallelWith": [],
+  "goal": "기동 후 마무리 단계에서 하드닝 reachability map(edge:443 인바운드만, dev 포트 내부 전용)을 출력하고, 하드닝 게이트(verify.ps1 -Hardened)를 호출해 불변식을 확인한다.",
+  "files": [
+    "network/finalize.ps1"
+  ],
+  "implementation": [
+    "param 블록에 [switch]$Hardened 추가(기본 off). DryRun 시 하드닝 계획 라인 출력.",
+    "4) reachability map 섹션을 모드 분기: dev(기본)=현행 map 유지(web:3000 직접 접근 등 dev 경로). hardened='하드닝 reachability' 헤더로 교체 — 인바운드는 Internet —443/TLS→ edge 단 하나.",
+    "hardened map: web:3000/grafana:3001/main-platform:3003/validation-pptx:4010/postgres:5432/typesense:8108 은 호스트 게시 없음 → edge 경유 또는 내부망(net-app/net-obs/net-data) 전용으로 명시.",
+    "하드닝 모드에서 map 출력 직후 verify.ps1 -Hardened 호출(존재 시)해 불변식 검증 결과 요약. -DryRun 이면 호출 대신 'verify.ps1 -Hardened 실행 예정' 안내.",
+    "기존 1)~3) 단계(6망 점검·edge 가입·hosts 보장)는 모드 무관 공통 유지."
+  ],
+  "doneWhen": [
+    "finalize.ps1 -Hardened -DryRun 이 하드닝 reachability 계획 + verify.ps1 -Hardened 실행 예정 출력, 정상 종료.",
+    "finalize.ps1 -Hardened(docker 有)가 하드닝 map 출력 후 하드닝 verify 결과 요약.",
+    "기본 finalize.ps1 reachability map 회귀 없음."
+  ],
+  "verify": [
+    "pwsh -NoProfile -File network/finalize.ps1 -DryRun ; pwsh -NoProfile -File network/finalize.ps1 -Hardened -DryRun  (둘 다 정상 종료, 구문·로직 오류 0)"
+  ]
+}

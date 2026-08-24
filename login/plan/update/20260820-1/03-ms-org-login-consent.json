@@ -1,0 +1,29 @@
+{
+  "id": "03-ms-org-login-consent",
+  "title": "Microsoft 조직(관리자) 로그인 + admin consent",
+  "dependsOn": ["02-auth-orchestrator-bff"],
+  "goal": "organizations 테넌트 로그인 + 최초 조직 관리자 동의(admin consent) 처리.",
+  "files": [
+    "app/auth/workforce.mjs",
+    "app/auth/adminConsent.mjs",
+    "app/auth/onboarding.mjs",
+    "app/auth/loginOrchestrator.mjs",
+    "app/localization.md-platform/services/account/src/application/identity.mjs"
+  ],
+  "implementation": [
+    "microsoft-org → createWorkforceClient(authority organizations) 로그인. 콜백 validateIdToken → extractAccess(roles/wids/groups/mfa).",
+    "admin consent: admin_consent_required(AADSTS65001) 감지 → adminConsent.buildAdminConsentUrl(tenant=tid) → parseConsentCallback → createTenantConsentStore.markConsented. onboarding.completeConsent로 라벨 기본값 심기.",
+    "관리자 판별: extractAccess.directoryRoles(wids Global Admin 62e90394-69f5-4237-9190-012177145e10) 또는 앱 롤 → 최초 동의자=조직 소유자. 비관리자는 requireConsent 안내(402/403).",
+    "consent 영속: consentStore backend를 Postgres(enterprise.federated_connections + consent 컬럼)로 연결."
+  ],
+  "doneWhen": [
+    "조직 계정 로그인 시 organizations 라우팅.",
+    "미동의 테넌트는 admin consent 흐름으로 유도, 동의 완료가 DB에 기록.",
+    "관리자만 조직 연결 개시(비관리자는 안내)."
+  ],
+  "verify": [
+    "mock claims(work, tid, wids=Global Admin)로 extractAccess/guard 단위 테스트",
+    "admin consent 콜백 파싱(parseConsentCallback) 테스트",
+    "consent DB 기록 확인"
+  ]
+}

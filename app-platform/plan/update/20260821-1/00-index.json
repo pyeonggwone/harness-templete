@@ -1,0 +1,50 @@
+{
+  "id": "00-index",
+  "title": "app-platform (#5) — validation-pptx user job source-code autoCorrect 비활성 + 실 worker job API 연결 · 전체 기준(globalRules)",
+  "case": "app-platform",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/app-platform/master_plan.md",
+  "pipelineIndex": ".plan/_pipeline-index.md (#5)",
+  "source": "app/localization.md-platform",
+  "currentPercent": 78,
+  "wave": 2,
+  "dependsOnExternal": ["#6 app-engine (engine SoT = ppt-translate-v3)"],
+  "followupExternal": ["#7 translation-gateway (worker job API → 업로드→다운로드 E2E, 임계경로)"],
+  "decisions": {
+    "freeze": "PMF-FREEZE 존중 · 명시된 갭만 보수 · 신규 기능 금지. 변경 범위 = app/localization.md-platform/ 로 한정",
+    "gateNotDelete": "source-code autoCorrect(runCorrectionLoop)는 삭제하지 않고 게이트. dev/bridge 전용 플래그 ALLOW_SOURCE_AUTOCORRECT(기본 off) 뒤로만 실행. 사용자/worker job은 강제 off",
+    "workerAdapter": "빈 placeholder(src/inbound/http, src/inbound/worker)를 최소 어댑터로 실체화. 업로드(참조)→상태→QA→Repair. QA=runValidation 재사용, Repair=문서 수준 hand-off(source-code 수정 아님)",
+    "statusContract": "worker job 상태 어휘는 gateway 계약(web-lite/server.mjs GW_STATUS_MAP: queued|running|done|failed)에 정렬. 신규 상태 어휘 금지",
+    "engineSoT": "QA export 경로는 ppt-translate-v3(COM/PPTX_EXPORT_COMMAND)만 참조. 존재하지 않는 ppt-translate-v4 참조 도입 금지(#6에서 정리)",
+    "e2eScope": "gateway↔worker 다운로드 E2E와 render-worker COM 격리는 #7·후속. 본 세션은 platform 내부 wiring + gate + QA/Repair hand-off로 한정"
+  },
+  "globalRules": [
+    "PMF-FREEZE 존중 — 지정 갭 외 신규 기능 금지(근거: ../TODO.md 'PMF 전 동결' · '사용자 문서 실패를 근거로 제품 소스 코드를 자동 수정하는 Bridge 루프' 동결)",
+    "source-code 수정 금지(사용자/worker job) — 사용자 문서 QA 실패가 제품 소스 코드(uni-json-format repo)를 수정하게 두지 않는다. Bridge file-write / LLM 소스 재작성은 사용자 경로에서 발생 불가",
+    "기존 사용자 파일 덮어쓰기 금지 — 구현 전 현재 내용 확인(server.ts/validator.ts/types.ts/bridge.ts/README/테스트)",
+    "회귀 없음 — 기존 POST /validate 동기 계약과 기존 7개 contract 시나리오 유지",
+    "보안 — 시크릿은 비추적 .env/Key Vault. 실패 시 토큰/시크릿 미노출. 업로드 크기/timeout 방어는 기존 상한 재사용",
+    "변경 범위 — app/localization.md-platform/ + 인덱스 크로스레퍼런스(#6 참조만, #7 후속)"
+  ],
+  "currentState": {
+    "entry": "services/validation-pptx/src/server.ts — Fastify port 4010. GET /health·GET /·POST /validate → runValidation(body, progress). catch 블록에서 body?.autoCorrect면 writeThroughBridge(correction-summary.json)로 소스 repo 접근 가능",
+    "qaCore": "services/validation-pptx/src/validator.ts runValidation — text/objects layer export→compare→vision. `if (request.autoCorrect && failedSlides>0) result.correction = await runCorrectionLoop(...)` = source-code autoCorrect 트리거 지점",
+    "sourceLoop": "services/validation-pptx/src/correction.ts runCorrectionLoop — bridge.ts writeThroughBridge(mutation.file-write)·askBridgeLlm(complete-file rewrite)로 targetRepo(기본 C:/Users/v-kimpy/test/uni-json-format) 소스 수정. requiresRestart 포함",
+    "callers": "현재 사용자 job이 validation-pptx를 호출하지 않음. autoCorrect/autoApply는 README 예시·tests에서만 set. 실 worker path = apps/web-lite/server.mjs(BFF 3001) → gateway TRANSLATION_URL(4001, app/translation-gateway #7). gateway 상태 = queued|running|done|failed|unavailable(GW_STATUS_MAP)",
+    "placeholders": "src/inbound/http/.gitkeep(‘validation-pptx inbound 라우트’), src/inbound/worker/.gitkeep(‘큐/이벤트 consumer(멱등). validation-pptx → render-worker 위임’), services/render-worker/src/.gitkeep(‘IJobQueue consumer, 멱등’) — 전부 미구현",
+    "engine": "services/validation-pptx/src/exporter.ts — PPTX_EXPORT_COMMAND 또는 win32 기본 PowerPoint COM exporter(=ppt-translate-v3 SoT). 디렉터리 입력이면 export 없이 이미지 정규화(테스트 경로)",
+    "tests": "tests/unit/validation-pptx-contract.test.mjs — 7 시나리오(layer 실패 기록/Bridge preflight 실패→ERROR/preflight auth 401/Bridge LLM job 큐잉/vision fallback 결정성/correction plan 우선순위/dynamic bridge task artifacts)"
+  },
+  "executionOrder": ["01", "02", "03"],
+  "items": [
+    "01-disable-source-autocorrect.json",
+    "02-worker-job-api.json",
+    "03-contract-tests.json"
+  ],
+  "risks": [
+    "PMF-FREEZE 경계: Repair를 실 문서 자동 보정 엔진으로 확대하지 않는다 — QA 결과 → 문서 수준 repair plan hand-off로 한정. 실 보정 엔진은 P2(별도 게이트) 이후",
+    "게이트 기본값: ALLOW_SOURCE_AUTOCORRECT 기본 off. dev/bridge에서만 on. 프로덕션/사용자 배포에서 on 금지(문서 명시)",
+    "회귀: 기존 POST /validate 동기 계약·7개 contract 시나리오 유지 필수. job 어댑터는 runValidation 재사용(중복 로직 아님)",
+    "worker 실행 모델: 인메모리 job store는 단일 프로세스 최소 구현(멱등). 영속 큐/render-worker 위임은 #7·후속 — 신규 인프라 금지"
+  ]
+}

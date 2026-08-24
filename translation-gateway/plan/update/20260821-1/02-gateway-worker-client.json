@@ -1,0 +1,32 @@
+{
+  "id": "02-gateway-worker-client",
+  "title": "gateway worker-client executor (stub → worker 연결)",
+  "dependsOn": ["01-pilot-worker-job-api"],
+  "goal": "gateway가 PPT 잡을 in-process spawn 대신 Pilot worker job API로 위임하도록 worker executor/adapter를 추가한다. PILOT_WORKER_URL 미설정 환경은 기존 spawn/noop 경로를 그대로 유지(폴백·안전 경로).",
+  "files": [
+    "app/translation-gateway/lib/adapters/worker.mjs",
+    "app/translation-gateway/lib/engines.mjs"
+  ],
+  "referenceReadOnly": [
+    "app/translation-gateway/lib/dispatch.mjs (runner 결과 계약 {status,outputs,uniJsonPath})",
+    "app/translation-gateway/lib/workspace.mjs (listOutputs/findUniJson)",
+    "app/translation-gateway/lib/config.mjs (pilotWorkerUrl/secret — 항목 6)"
+  ],
+  "implementation": [
+    "lib/adapters/worker.mjs(신규): createWorkerClient({baseUrl,secret}) — submit(bytes,filename,opts)·poll(jobId)·streamLogs(jobId,onLog)·fetchArtifacts(jobId,outputDir). 0-dep(fetch/http). x-pilot-secret 헤더 주입. 실패·타임아웃을 runner 계약(fail3/fail6)으로 매핑.",
+    "lib/engines.mjs createEngineRunner: kind==='ppt' 이고 config.pilotWorkerUrl 설정 시 worker executor 선택 — worker에 제출 → poll/streamLogs를 onLog로 중계 → 완료 시 fetchArtifacts로 job output/에 아티팩트 수집 → {status,outputs,uniJsonPath} 반환. 미설정 시 기존 spawn/noop 분기 불변.",
+    "worker 경로 결과가 기존 workspace.listOutputs 계약에 합류하도록 아티팩트를 output/에 배치(assetType 분류 규칙 정합).",
+    "보안: worker 호출에 x-pilot-secret 주입(config.pilotWorkerSecret). URL·시크릿은 비추적 .env. 에러 시 토큰/내부경로 미노출."
+  ],
+  "doneWhen": [
+    "PILOT_WORKER_URL 설정 시 PPT 업로드가 worker로 위임되어 job output/에 보정본·리포트 수집",
+    "/jobs/:id/download로 보정본 수신",
+    "PILOT_WORKER_URL 미설정 시 기존 spawn/noop 경로 회귀 없음(non-ppt 포함)"
+  ],
+  "verify": [
+    "node --check app/translation-gateway/lib/adapters/worker.mjs",
+    "node --check app/translation-gateway/lib/engines.mjs",
+    "mock worker 주입 단위 테스트: worker executor가 submit→poll→fetchArtifacts로 output/ 채움",
+    "PILOT_WORKER_URL 미설정 시 기존 engines.test.mjs/dispatch.test.mjs 회귀 없음"
+  ]
+}

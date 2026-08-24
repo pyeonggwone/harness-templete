@@ -1,0 +1,28 @@
+{
+  "id": "03-fdw-aggregate-views",
+  "title": "mart FDW 수집 + 집계 뷰",
+  "dependsOn": ["01-mart-container-roles", "02-source-anonymized-export"],
+  "goal": "mart-db가 postgres_fdw로 user/app/admin의 mart_export를 가져와, 소비 계약(스키마 mart·user·app·admin)에 맞는 집계 뷰/구체화 뷰를 만든다.",
+  "files": [
+    "db/mart/migrations/001_fdw.sql",
+    "db/mart/migrations/002_mart_views.sql"
+  ],
+  "implementation": [
+    "db/mart/migrations/001_fdw.sql: CREATE SERVER srv_user/srv_app/srv_admin FOREIGN DATA WRAPPER postgres_fdw OPTIONS(host 'user-db'/'app-db'/'admin-db', port '5432', dbname 'user'/'app'/'admin'); CREATE USER MAPPING FOR CURRENT_USER SERVER ... OPTIONS(user 'mart_reader', password '...'); GRANT USAGE ON FOREIGN SERVER ... 필요 시; IMPORT FOREIGN SCHEMA mart_export FROM SERVER srv_user INTO stg_user (app→stg_app, admin→stg_admin).",
+    "db/mart/migrations/002_mart_views.sql: 스키마 mart·user·app·admin 생성. 계약 뷰 — mart.subscriptions_summary(1행: stg_user.tenants_plan_dist에서 총 tenant·plan별 jsonb·trial·active 단일행 집계), user.usage_summary(배열: stg_app.jobs_daily+documents_daily 일자 집계), user.voc_summary(배열: stg_app.voc_tickets+content_reviews_summary), app.incidents(배열: stg_app.incidents_summary), app.infra_cost(1행: 소스 없음 → 상수/seed 프록시), app.deploys(배열: seed/빈 뷰), admin.budgets·admin.capital_runway(1행: 최신 as_of)·admin.compliance_changelog·admin.agents_registry(stg_admin에서).",
+    "무거운 집계는 MATERIALIZED VIEW + mart.refresh_all() 함수(REFRESH MATERIALIZED VIEW 모음). init 마지막에 SELECT mart.refresh_all() 1회.",
+    "SINGLE 계약(mart/subscriptions-summary·app/infra-cost·admin/capital-runway)은 정확히 1행 반환(집계 또는 ORDER BY ... LIMIT 1).",
+    "모든 계약 뷰는 stg_*(foreign) 위에서만 파생 — mart는 원본 raw/PII 테이블에 접근하지 않는다."
+  ],
+  "doneWhen": [
+    "mart-db에서 계약 뷰 11개(mart/user/app/admin 스키마)가 SELECT 가능(에러 없음).",
+    "SINGLE 3종(subscriptions_summary·infra_cost·capital_runway)은 정확히 1행.",
+    "mart.refresh_all() 함수 존재 및 init 1회 실행.",
+    "뷰는 stg_* 위에서만 파생(원본 raw 미접근)."
+  ],
+  "verify": [
+    "psql로 SELECT count(*) FROM 각 계약 뷰(에러 없음)",
+    "SINGLE 3종 SELECT가 1행 반환 확인",
+    "\\dv mart.* / user.* / app.* / admin.* 로 11개 뷰 존재 확인"
+  ]
+}

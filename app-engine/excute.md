@@ -1,0 +1,9 @@
+- [00-index.json] 전체 기준 확인
+- [01-pptx-engine-sot-and-roles.json] 구현
+- implementation-checklist.md 에서 [01-pptx-engine-sot-and-roles.json] 에 해당하는 항목 구현시 체크표시
+- [02-docs-v4-reference-cleanup.json] 구현
+- implementation-checklist.md 에서 [02-docs-v4-reference-cleanup.json] 에 해당하는 항목 구현시 체크표시
+- [03-downstream-v4-handoff.json] 구현
+- implementation-checklist.md 에서 [03-downstream-v4-handoff.json] 에 해당하는 항목 구현시 체크표시
+- [04-verification.json] 구현
+- implementation-checklist.md 에서 [04-verification.json] 에 해당하는 항목 구현시 체크표시

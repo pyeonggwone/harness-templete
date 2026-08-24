@@ -1,0 +1,28 @@
+{
+  "id": "01-verify-hardened-gate",
+  "title": "verify.ps1 하드닝 게이트 (-Hardened 강한 단일 인바운드)",
+  "dependsOn": [],
+  "parallelWith": [],
+  "goal": "프로덕션 하드닝 불변식('게시된 호스트 포트=edge:443 단독')을 verify.ps1 검증 게이트로 강제한다. 기본(dev) 모드는 기존 443-단독 점검 유지.",
+  "files": [
+    "network/verify.ps1"
+  ],
+  "implementation": [
+    "param 블록에 [switch]$Hardened 추가(기본 off=dev). DryRun 점검 목록($checks)에 하드닝 항목을 조건부로 추가(예: '하드닝: 게시 호스트 포트=edge:443 단독').",
+    "기존 6번 항목(단일 인바운드(443))을 모드 분기: dev(기본)=현행 유지(:443-> 게시가 $EdgeContainer 단독인지). hardened=모든 게시 포트 열거 후 edge:443 만 허용.",
+    "hardened 판정: docker ps --format '{{.Names}} {{.Ports}}' 수집 → 각 라인에서 host-published 매핑(0.0.0.0:<p>-> 또는 :::<p>->)을 정규식 추출. Name==$EdgeContainer && p==443 이면 허용, 그 외 게시는 offender. offender.Count==0 이면 PASS, 아니면 FAIL(offender 목록·포트 Detail).",
+    "게시 매핑이 전혀 없으면(전부 expose-only) 하드닝 PASS. 단 edge:443 부재 시 Detail 경고(하드닝 스택은 edge 게시 필요).",
+    "결과 명명: hardened 모드 항목명='단일 인바운드(하드닝: edge:443 외 게시 0)'. Detail 에 offender(예: 'web:3000; uni-json-postgres:5432').",
+    "docker 미기동/미응답 시 기존과 동일 전체 SKIP, exit 0. hardened 모드에서도 SKIP 은 실패 아님."
+  ],
+  "doneWhen": [
+    "pwsh -NoProfile -File verify.ps1 -Hardened -DryRun 이 하드닝 점검 항목 나열 + exit 0.",
+    "하드닝 스택(비-edge 게시 0)에서 verify.ps1 -Hardened → 하드닝 항목 PASS, FAIL=0.",
+    "dev 포트가 하나라도 게시된 스택에서 verify.ps1 -Hardened → 해당 항목 FAIL(offender 나열), exit=FAIL 개수.",
+    "기본(dev) verify.ps1 회귀 없음(기존 6항목 동일 동작)."
+  ],
+  "verify": [
+    "pwsh -NoProfile -Command \"$e=$null; [void][ScriptBlock]::Create((Get-Content -Raw network/verify.ps1)); 'parse-ok'\"  (구문 파싱 무오류)",
+    "pwsh -NoProfile -File network/verify.ps1 -DryRun ; pwsh -NoProfile -File network/verify.ps1 -Hardened -DryRun  (둘 다 정상 종료)"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "04-entra-org-provisioning",
+  "title": "Entra 조직 최초 로그인 → 테넌트 연결/프로비저닝",
+  "dependsOn": ["03-ms-org-login-consent"],
+  "goal": "검증된 조직 로그인에서 tid로 tenant를 자동 생성·연결(멱등).",
+  "files": [
+    "app/localization.md-platform/services/account/src/application/orgConnect.mjs",
+    "app/localization.md-platform/services/account/src/application/tenants.mjs",
+    "app/uni-json/packages/platform/src/identity/postgresIdentityStore.js",
+    "db/user/migrations/002_tenant.sql",
+    "db/user/migrations/004_enterprise.sql"
+  ],
+  "implementation": [
+    "신규 orgConnect.mjs: connectEntraTenant({ tid, adminUser, claims }).",
+    "entra_tenant_id=tid 조회 없으면 tenants.createTenant({tenant_kind:'enterprise_federated', entra_tenant_id:tid, provisioning_status:'provisioning', identity_model}) + ensureRoles + owner membership(admin) + org_profiles(company_name/primary_domain 초기값) + enterprise.federated_connections(external_entra_tenant_id=tid, domain, status='active').",
+    "재로그인: 사용자→기존 tenant membership 링크(unique 인덱스로 중복 방지), users.primary_tenant_id·user_kind='enterprise' 갱신.",
+    "최초 로그인 훅: 항목 2 콜백(조직 경로)에서 connectEntraTenant 호출. 세션에 tenantId 포함."
+  ],
+  "doneWhen": [
+    "조직 최초 로그인 1회로 tenant/org_profiles/federated_connections/owner membership 생성.",
+    "재로그인 시 중복 없이 연결(멱등).",
+    "provisioning_status 진행(provisioning→active는 항목 5 이후)."
+  ],
+  "verify": [
+    "동일 tid 2회 로그인 → tenant 1개, membership 중복 없음(단위/통합 테스트)",
+    "createTenant/addMembership 멱등 확인",
+    "DB 로우 존재 확인(tenants, org_profiles, federated_connections, memberships)"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "00-index",
+  "title": "PPTX 엔진 SoT 단일화 · v4 유령참조 정리 · v3↔v3-oxml 역할 문서화 — 전체 기준(globalRules)",
+  "case": "app-engine",
+  "date": "20260821-1",
+  "sourceMasterPlan": ".plan/app-engine/master_plan.md",
+  "pipelineIndex": ".plan/_pipeline-index.md #6",
+  "sourceRoot": "app/localization.md-engine",
+  "decisions": {
+    "sot": "SoT = app/localization.md-engine/engines/ppt-translate-v3 (PowerPoint COM, Windows Pilot). 제품/번역 동작의 단일 기준. 근거: ../../TODO.md P0.",
+    "oxmlRole": "ppt-translate-v3-oxml = SoT의 COM-free 런타임 변형(python-pptx, Linux 컨테이너 = docker-compose engine-pptx, ACA Jobs). 동작 호환 유지, 독립 SoT 아님.",
+    "oxmlWording": "ppt-translate-v3-oxml/README.md의 'ppt-translate-v3(COM) 를 대체하며' → 'SoT=v3의 COM-free 런타임 변형(동작 호환)'으로 문구 조정(기능 변경 없음).",
+    "v4": "ppt-translate-v4 = 유령 참조(디렉터리 부재). 엔진 범위 내 3건 전부 ppt-translate-v3로 치환.",
+    "outOfScope": "엔진 범위 밖 v4 참조(app-platform #5, uni-json #8)는 본 세션 미편집 — 핸드오프 목록으로 기록."
+  },
+  "globalRules": [
+    "PMF-FREEZE 존중 — 지정 갭(SoT 지정·v4 정리·역할 문서화) 외 신규 기능 금지(근거: ../../TODO.md)",
+    "변경 범위 = app/localization.md-engine/ 로 한정 — ../../TODO.md·app-platform·uni-json은 참조/핸드오프만, 편집 금지",
+    "문서·참조만 변경 — 엔진 실행 코드·uni-json 계약·fail1~6 코드 불변 → 기존 엔진 테스트 회귀 없음",
+    "기존 사용자 파일 덮어쓰기 금지 — 구현 전 현재 내용 확인",
+    "보안: 시크릿은 비추적 .env/Key Vault(본 변경엔 시크릿 없음)",
+    "엔진 경계 준수(AGENTS.md 전역규칙 1) — engines/<engine>/ 및 엔진 루트 인덱스 문서 경계 안에서만"
+  ],
+  "currentState": {
+    "enginesDir": "docs-translate-v2, docs-translate-v2-oxml, epub-translate-v5, mip-protect, pdf-translate-v10, ppt-translate-v3, ppt-translate-v3-oxml. ppt-translate-v4 디렉터리 없음(유령 참조).",
+    "pptV3": "PowerPoint COM Automation, Windows 전용, python-pptx/lxml 미사용, in-place TextRange 치환, TM(SQLite), uv.",
+    "pptV3Oxml": "python-pptx(탈-COM), Linux/docker 잡 모델. pyproject name=ppt-translate-v3-oxml, src/ppt_translate_oxml/*, tests/*(pytest). README에 'v3(COM) 대체' 문구 → SoT와 상충.",
+    "rootReadme": "엔진 4개(docs-v2/epub-v5/pdf-v10/ppt-v3)만 나열, ppt-translate-v3-oxml 미기재, SoT 명시 없음.",
+    "dockerCompose": "engine-pptx = ppt-translate-v3-oxml(기본 Linux 잡). 레거시 Windows COM = ppt-translate-v3(PPT_ENGINE_MODE=com).",
+    "v4InScope": [
+      "engines/docs-translate-v2/README.md (4행)",
+      "engines/docs-translate-v2/docs/ARCHITECTURE.md (8행)",
+      "engines/docs-translate-v2/docs/REQUIREMENTS.md (5행)"
+    ],
+    "v4OutOfScope": [
+      "app/localization.md-platform/.diagram/deployment-by-os.md",
+      "app/localization.md-platform/services/validation-pptx/src/correction.ts",
+      "app/localization.md-platform/services/validation-pptx/src/targetResolver.ts",
+      "app/localization.md-platform/tests/unit/cases/format-apply.cases.json",
+      "app/localization.md-platform/tests/unit/converter-apply-contract.test.mjs",
+      "app/localization.md-platform/tests/unit/translation-contract.test.mjs",
+      "app/uni-json/services/uni-json-converter/src/applyCli.ts",
+      "app/uni-json/services/uni-json-converter/src/engineArtifacts.ts"
+    ]
+  },
+  "executionOrder": ["01", "02", "03", "04"],
+  "items": [
+    "01-pptx-engine-sot-and-roles.json",
+    "02-docs-v4-reference-cleanup.json",
+    "03-downstream-v4-handoff.json",
+    "04-verification.json"
+  ],
+  "doneWhen": [
+    "app/localization.md-engine/ 내 ppt-translate-v4(및 변형) 참조 0건",
+    "엔진 SoT(ppt-translate-v3)와 v3↔v3-oxml 역할 관계가 README에 문서화",
+    "기존 엔진 테스트 통과(문서-only 변경 → 코드 무변경으로 회귀 없음; v3-oxml pytest 시도/기록)"
+  ],
+  "risks": [
+    "SoT vs 런타임 변형 상충: docker-compose engine-pptx=v3-oxml(기본) vs SoT=v3. 문서화는 동작 기준=v3 / 배포 변형=v3-oxml로 정리, 런타임 배선 불변(범위 밖)",
+    "doneWhen 'v4 0건'은 engine-only 변경 범위 기준으로 판정. app-platform/uni-json 잔존은 #5·#8에서 정리(03 핸드오프)",
+    "../../TODO.md P0 체크박스는 범위 밖(편집 금지) — 본 세션은 SoT 결정 근거만 제공",
+    "v3-oxml pytest는 python-pptx/httpx 의존 — 미설치 시 문서-only 무영향 근거로 대체 확인"
+  ]
+}

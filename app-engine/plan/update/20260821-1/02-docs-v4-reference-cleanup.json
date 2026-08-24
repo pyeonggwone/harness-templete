@@ -1,0 +1,27 @@
+{
+  "id": "02-docs-v4-reference-cleanup",
+  "title": "엔진 내 ppt-translate-v4 유령참조 정리",
+  "dependsOn": [],
+  "parallelWith": ["01-pptx-engine-sot-and-roles"],
+  "goal": "app/localization.md-engine/ 범위의 ppt-translate-v4 참조 3건을 전부 SoT 이름 ppt-translate-v3로 치환한다.",
+  "scope": "app/localization.md-engine/engines/docs-translate-v2 문서만",
+  "files": [
+    "app/localization.md-engine/engines/docs-translate-v2/README.md",
+    "app/localization.md-engine/engines/docs-translate-v2/docs/ARCHITECTURE.md",
+    "app/localization.md-engine/engines/docs-translate-v2/docs/REQUIREMENTS.md"
+  ],
+  "implementation": [
+    "engines/docs-translate-v2/README.md 4행: 'ppt-translate-v4' → 'ppt-translate-v3'.",
+    "engines/docs-translate-v2/docs/ARCHITECTURE.md 8행: 'ppt-translate-v4' → 'ppt-translate-v3'.",
+    "engines/docs-translate-v2/docs/REQUIREMENTS.md 5행: 'ppt-translate-v4' → 'ppt-translate-v3'.",
+    "세 곳 모두 'Office 데스크톱 COM을 직접 쓰는 방식'의 비유 대상이므로 의미는 그대로 유지되며, 실재하는 SoT 엔진명으로만 교정한다."
+  ],
+  "doneWhen": [
+    "app/localization.md-engine/ 범위에서 ppt-translate-v4(및 ppt_translate_v4·경로형) 참조 grep 결과 0건.",
+    "문장 의미 불변(비유 대상 엔진명만 교정)."
+  ],
+  "verify": [
+    "grep -rn 'ppt-translate-v4\\|ppt_translate_v4' app/localization.md-engine/  # 기대: 0건",
+    "git diff app/localization.md-engine/engines/docs-translate-v2 로 3행만 v3로 변경됐는지 확인"
+  ]
+}

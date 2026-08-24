@@ -1,0 +1,34 @@
+{
+  "id": "02-auth-orchestrator-bff",
+  "title": "app/auth 로그인 오케스트레이터 + BFF 배선 + 세션 단일화",
+  "dependsOn": [],
+  "goal": "3버튼을 app/auth Entra 흐름에 연결하는 다중 provider 경로를 만들고 web-lite BFF에 mount. 세션을 account service(x-session-id)로 통일. bridge/login은 LOGIN_BACKEND 플래그 폴백.",
+  "files": [
+    "app/auth/loginOrchestrator.mjs",
+    "app/auth/authConfig.mjs",
+    "app/auth/externalId.mjs",
+    "app/auth/workforce.mjs",
+    "app/localization.md-platform/apps/web-lite/server.mjs",
+    "app/localization.md-platform/services/account/src/application/identity.mjs",
+    "app/uni-json/packages/platform/src/identity/google.js",
+    "app/uni-json/packages/platform/src/identity/microsoft.js"
+  ],
+  "implementation": [
+    "app/auth 신규 loginOrchestrator.mjs: provider→클라이언트 선택 — google/microsoft개인→createExternalIdClient(google은 domain_hint=google.com), microsoft-org→createWorkforceClient. start(provider,{redirect})=PKCE+state+nonce, callback(provider,{code,state})=exchangeCode→validateIdToken.",
+    "authConfig: loadExternalIdConfig/loadWorkforceConfig 사용. External ID 단일 앱에서 google/microsoft를 도메인 힌트로 라우팅.",
+    "web-lite/server.mjs BFF: GET /api/auth/oauth/:provider/start · /api/auth/oauth/:provider/callback. 콜백 성공 시 uni-json linkGoogleIdentity/linkMicrosoftIdentity로 identity 업서트 → createSessionStore.create({userId,tenantId,loginMethod}) → x-session-id 쿠키. 개인 tenant는 ensurePersonalTenant.",
+    "기능 플래그 LOGIN_BACKEND(app-auth|bridge): 기본 app-auth, bridge 선택 시 기존 bridge/login 유지(안전 경로). 두 경로 공존 문서화.",
+    "콜백 성공 후 redirect(안전한 상대 경로) 처리, 실패 시 에러 코드만 노출(토큰/시크릿 미노출)."
+  ],
+  "doneWhen": [
+    "Google·Microsoft(개인) 로그인 왕복 성공, x-session-id 발급.",
+    "/api/account/me 가 user+tenantId 반환.",
+    "id_token 서명/nonce 검증 통과.",
+    "LOGIN_BACKEND=bridge 로 기존 경로도 동작(회귀 없음)."
+  ],
+  "verify": [
+    "node --check app/auth/loginOrchestrator.mjs",
+    "로컬 mock/E2E: start→callback(mock code)→세션 쿠키 확인, /api/account/me 200",
+    "LOGIN_BACKEND 토글 시 두 경로 동작"
+  ]
+}
